@@ -1,5 +1,7 @@
 """FastAPI app: the JSON API, plus the built frontend when it exists."""
 
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -7,24 +9,34 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import EXAMPLE_COSTS, FRONTEND_DIR, default
+from app.forecaster import make_forecast
 from app.planner import compare_orientations, make_plan
 from app.schemas import (
     CostsIn,
     DefaultsResponse,
-    OptimizeRequest,
+    ForecastResponse,
     OptimizeResponse,
     PlanRequest,
     PlanResponse,
+    SystemRequest,
 )
-from app.sources.pvgis import PvgisClient, PvgisError, PvgisLocationError, PvgisUnavailableError
+from app.sources.fetch import NoDataHereError, SourceError, SourceUnavailableError
+from app.sources.openmeteo import OpenMeteoClient
+from app.sources.pvgis import PvgisClient
 
 
-def create_app(client: PvgisClient | None = None, frontend_dir: Path = FRONTEND_DIR) -> FastAPI:
+def create_app(
+    pvgis: PvgisClient | None = None,
+    open_meteo: OpenMeteoClient | None = None,
+    frontend_dir: Path = FRONTEND_DIR,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> FastAPI:
     app = FastAPI(title="Helios")
-    pvgis = client or PvgisClient()
+    pvgis = pvgis or PvgisClient()
+    open_meteo = open_meteo or OpenMeteoClient()
 
     # Plain functions, not async: FastAPI runs them in worker threads, so a slow
-    # PVGIS answer does not block other visitors.
+    # answer from a weather service does not block other visitors.
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -43,14 +55,18 @@ def create_app(client: PvgisClient | None = None, frontend_dir: Path = FRONTEND_
         return make_plan(pvgis, request.system.to_model(), request.costs.to_model())
 
     @app.post("/api/optimize")
-    def optimize(request: OptimizeRequest) -> OptimizeResponse:
+    def optimize(request: SystemRequest) -> OptimizeResponse:
         return compare_orientations(pvgis, request.system.to_model())
 
-    @app.exception_handler(PvgisError)
-    def pvgis_problem(request: Request, error: PvgisError) -> JSONResponse:
-        if isinstance(error, PvgisLocationError):
+    @app.post("/api/forecast")
+    def forecast(request: SystemRequest) -> ForecastResponse:
+        return make_forecast(open_meteo, request.system.to_model(), now())
+
+    @app.exception_handler(SourceError)
+    def source_problem(request: Request, error: SourceError) -> JSONResponse:
+        if isinstance(error, NoDataHereError):
             status, code = 422, "no_data_here"
-        elif isinstance(error, PvgisUnavailableError):
+        elif isinstance(error, SourceUnavailableError):
             status, code = 503, "weather_unavailable"
         else:
             status, code = 502, "weather_rejected"
