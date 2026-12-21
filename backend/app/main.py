@@ -16,7 +16,8 @@ from app.schemas import (
     PlanRequest,
     PlanResponse,
 )
-from app.sources.pvgis import PvgisClient, PvgisError, PvgisLocationError, PvgisUnavailableError
+from app.sources.fetch import NoDataHereError, SourceError, SourceUnavailableError
+from app.sources.pvgis import PvgisClient
 
 
 def create_app(client: PvgisClient | None = None, frontend_dir: Path = FRONTEND_DIR) -> FastAPI:
@@ -46,11 +47,11 @@ def create_app(client: PvgisClient | None = None, frontend_dir: Path = FRONTEND_
     def optimize(request: OptimizeRequest) -> OptimizeResponse:
         return compare_orientations(pvgis, request.system.to_model())
 
-    @app.exception_handler(PvgisError)
-    def pvgis_problem(request: Request, error: PvgisError) -> JSONResponse:
-        if isinstance(error, PvgisLocationError):
+    @app.exception_handler(SourceError)
+    def source_problem(request: Request, error: SourceError) -> JSONResponse:
+        if isinstance(error, NoDataHereError):
             status, code = 422, "no_data_here"
-        elif isinstance(error, PvgisUnavailableError):
+        elif isinstance(error, SourceUnavailableError):
             status, code = 503, "weather_unavailable"
         else:
             status, code = 502, "weather_rejected"

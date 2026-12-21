@@ -18,7 +18,8 @@ from app.schemas import (
     WeatherSourceOut,
     YourRoofOut,
 )
-from app.sources.pvgis import PvgisClient, PvgisError
+from app.sources.fetch import SourceError
+from app.sources.pvgis import PvgisClient
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ def _pvgis_check(client: PvgisClient, system: PVSystem, annual_kwh: float) -> Pv
     """PVGIS's own estimate. Only a cross-check, so the plan goes ahead without it."""
     try:
         theirs = client.pvcalc(system)
-    except PvgisError as error:
+    except SourceError as error:
         logger.warning("No PVGIS cross-check: %s", error)
         return None
     return PvgisCheckOut(
