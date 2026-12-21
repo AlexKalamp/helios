@@ -83,6 +83,17 @@ PVGIS_URL = "https://re.jrc.ec.europa.eu/api/v5_3"
 # Two decimals is about 1 km, finer than the ~5 km satellite grid.
 PVGIS_COORD_DECIMALS = 2
 
+OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+FORECAST_DAYS = 7
+FORECAST_COORD_DECIMALS = 2
+# Weather models update every few hours, so an hour-old forecast is still current.
+FORECAST_CACHE_MAX_AGE_S = 3600
+
+# "Best hours" are the sunniest hours in a row, long enough for a washing machine.
+BEST_HOURS_COUNT = 3
+# Below this share of the panels' rating there is too little to run an appliance on.
+BEST_HOURS_MIN_SHARE = 0.10
+
 CACHE_DIR = Path(__file__).parent.parent / ".cache"
 # PVGIS data only changes with a new PVGIS version.
 PVGIS_CACHE_MAX_AGE_S = 180 * 24 * 3600
