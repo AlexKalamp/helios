@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Helios: solar yield planner</title>
+    <meta
+      name="description"
+      content="Find out how much electricity solar panels would make on your roof, the best direction and tilt, and when they pay for themselves."
+    />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  </head>
+  <body>
+    <main class="layout">
+      <form id="setup" class="setup" aria-label="Your system">
+        <p class="wordmark">Helios</p>
+        <h1>What would solar panels make on your roof?</h1>
+
+        <fieldset>
+          <legend>Where is it?</legend>
+          <div id="map" class="map"></div>
+          <div class="row">
+            <label class="field">
+              Latitude
+              <input name="latitude" type="number" min="-90" max="90" step="any" required />
+            </label>
+            <label class="field">
+              Longitude
+              <input name="longitude" type="number" min="-180" max="180" step="any" required />
+            </label>
+          </div>
+          <button type="button" id="locate" class="quiet">Use my location</button>
+          <p id="locate-status" class="hint" role="status"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Which way does it face?</legend>
+          <div class="facing">
+            <div id="picker" class="picker"></div>
+            <div class="facing-fields">
+              <p id="roof-text" class="roof-text"></p>
+              <label class="field">
+                Direction (°)
+                <input name="azimuth" type="number" min="0" max="360" step="any" required />
+              </label>
+              <label class="field">
+                Tilt (°)
+                <input name="tilt" type="number" min="0" max="90" step="any" required />
+              </label>
+            </div>
+          </div>
+          <p class="hint">
+            Drag the marker. Its direction is where the roof faces; further out is steeper. 180° is
+            south.
+          </p>
+        </fieldset>
+
+        <fieldset>
+          <legend>How big is the system?</legend>
+          <div class="switch">
+            <label><input type="radio" name="sizeMode" value="kwp" /> Peak power</label>
+            <label><input type="radio" name="sizeMode" value="area" /> Panel area</label>
+          </div>
+          <label class="field" data-size="kwp">
+            Size (kWp)
+            <input name="kwp" type="number" min="0.1" max="1000" step="any" required />
+          </label>
+          <label class="field" data-size="area">
+            Area covered by panels (m²)
+            <input name="panelArea" type="number" min="1" max="5000" step="any" required />
+          </label>
+          <p id="area-text" class="hint" data-size="area"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>What does it cost?</legend>
+          <p class="hint">These are example values, not current prices. Use your own quote.</p>
+          <div class="row">
+            <label class="field">
+              Installed cost (€/kWp)
+              <input name="costPerKwp" type="number" min="0" max="100000" step="any" required />
+            </label>
+            <label class="field">
+              Electricity price (€/kWh)
+              <input name="pricePerKwh" type="number" min="0" max="100" step="any" required />
+            </label>
+            <label class="field">
+              Used at home (%)
+              <input
+                name="selfConsumptionPct"
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+                required
+              />
+            </label>
+            <label class="field">
+              Paid for exports (€/kWh)
+              <input name="exportPricePerKwh" type="number" min="0" max="100" step="any" required />
+            </label>
+          </div>
+        </fieldset>
+
+        <details>
+          <summary>Technical settings</summary>
+          <div class="row">
+            <label class="field">
+              System losses (%)
+              <input name="systemLossPct" type="number" min="0" max="90" step="any" required />
+            </label>
+            <label class="field">
+              Heat effect (% per °C)
+              <input name="tempCoeffPct" type="number" min="-2" max="0" step="any" required />
+            </label>
+          </div>
+        </details>
+
+        <div class="actions">
+          <button type="submit" class="primary">Calculate</button>
+          <button type="button" id="save" class="quiet">Save system</button>
+        </div>
+        <p id="save-status" class="hint" role="status"></p>
+      </form>
+
+      <section id="results" class="results" aria-label="Results">
+        <p id="progress" class="progress" role="status"></p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <p id="stale" class="stale" hidden>
+          You changed the inputs. Calculate again to update these results.
+        </p>
+
+        <div id="plan" hidden>
+          <h2 id="headline" class="headline"></h2>
+          <p id="headline-detail" class="lead"></p>
+
+          <section>
+            <h3>Month by month</h3>
+            <div class="chart">
+              <canvas id="monthly" aria-label="Monthly energy in kWh"></canvas>
+            </div>
+            <details>
+              <summary>Monthly numbers</summary>
+              <table id="monthly-table"></table>
+            </details>
+          </section>
+
+          <section>
+            <h3>Is the roof a good one?</h3>
+            <p id="roof-verdict" class="lead">Comparing every direction and tilt…</p>
+            <div id="comparison" class="comparison" hidden>
+              <div id="heatmap" class="heatmap"></div>
+              <div>
+                <p id="heatmap-readout" class="readout"></p>
+                <p class="legend-title">Share of the best possible yield</p>
+                <ul id="heatmap-legend" class="legend"></ul>
+                <p class="hint">
+                  Centre is a flat roof, the rim is a vertical wall. South is at the bottom.
+                </p>
+              </div>
+            </div>
+            <details id="heatmap-details" hidden>
+              <summary>All directions and tilts</summary>
+              <div class="scroll"><table id="heatmap-table"></table></div>
+            </details>
+          </section>
+
+          <section>
+            <h3>Does it pay for itself?</h3>
+            <p id="payback" class="lead"></p>
+            <p class="hint">
+              Uses the prices in the form. Leaves out price changes, panel ageing, maintenance, tax
+              and subsidies.
+            </p>
+          </section>
+
+          <section>
+            <h3>Checked against PVGIS</h3>
+            <p id="pvgis-check" class="lead"></p>
+          </section>
+
+          <section>
+            <h3>Assumptions</h3>
+            <p id="weather-source"></p>
+            <dl id="assumptions" class="assumptions"></dl>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Solar and weather data:
+        <a
+          href="https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en"
+          >PVGIS</a
+        >
+        © European Commission, Joint Research Centre. Yield calculated by Helios with
+        <a href="https://pvlib-python.readthedocs.io/">pvlib</a>.
+      </p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
