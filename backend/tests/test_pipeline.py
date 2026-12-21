@@ -84,3 +84,67 @@ def test_direct_sun_without_diffuse_light_is_still_counted():
     poa = pipeline.plane_of_array(weather(times, 700.0, 720.0, 0.0), sun, tilt=30, azimuth=180)
 
     assert 650 < poa["poa_global"].iloc[0] < 750
+
+
+def poa_frame(direct, diffuse, aoi):
+    return pd.DataFrame(
+        {
+            "poa_direct": [direct],
+            "poa_diffuse": [diffuse],
+            "poa_global": [direct + diffuse],
+            "aoi": [aoi],
+        }
+    )
+
+
+def test_head_on_light_only_loses_the_diffuse_reflection():
+    effective = pipeline.effective_irradiance(poa_frame(800.0, 100.0, aoi=0.0))
+
+    assert effective.iloc[0] == pytest.approx(800 + 0.95 * 100)
+
+
+def test_reflection_grows_at_grazing_angles():
+    grazing = pipeline.effective_irradiance(poa_frame(800.0, 0.0, aoi=80.0)).iloc[0]
+    steep = pipeline.effective_irradiance(poa_frame(800.0, 0.0, aoi=30.0)).iloc[0]
+
+    assert grazing < 0.8 * 800
+    assert steep > 0.98 * 800
+
+
+def test_cell_temperature_matches_hand_calculation():
+    # Faiman: 20 + 800 / (25 + 6.84 * 2) = 40.68 °C
+    result = pipeline.cell_temperature(pd.Series([800.0]), pd.Series([20.0]), pd.Series([2.0]))
+
+    assert result.iloc[0] == pytest.approx(40.68, abs=0.01)
+
+
+def test_dc_power_is_the_rating_at_standard_test_conditions():
+    result = pipeline.dc_power(pd.Series([1000.0]), pd.Series([25.0]), kwp=5, temp_coeff=-0.004)
+
+    assert result.iloc[0] == pytest.approx(5.0)
+
+
+def test_dc_power_drops_when_the_cell_is_hot():
+    # 25 °C above reference at -0.4 %/°C is a 10 % drop.
+    result = pipeline.dc_power(pd.Series([1000.0]), pd.Series([50.0]), kwp=5, temp_coeff=-0.004)
+
+    assert result.iloc[0] == pytest.approx(4.5)
+
+
+def test_ac_power_at_full_load_uses_the_nominal_efficiency():
+    # 5 kW AC inverter: full load is 5 / 0.96 kW of DC.
+    result = pipeline.ac_power(pd.Series([5 / 0.96]), kwp=5, inverter_efficiency=0.96)
+
+    assert result.iloc[0] == pytest.approx(5.0)
+
+
+def test_ac_power_is_clipped_at_the_inverter_rating():
+    result = pipeline.ac_power(pd.Series([7.0]), kwp=5, inverter_efficiency=0.96)
+
+    assert result.iloc[0] == pytest.approx(5.0)
+
+
+def test_ac_power_is_zero_without_dc():
+    result = pipeline.ac_power(pd.Series([0.0]), kwp=5, inverter_efficiency=0.96)
+
+    assert result.iloc[0] == 0
