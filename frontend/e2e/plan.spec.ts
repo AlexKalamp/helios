@@ -1,18 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { DEFAULTS, OPTIMIZE, PLAN } from './responses';
-
-/** Answers the API with recorded data and keeps map tiles off the network. */
-async function mockBackend(page: Page) {
-  const requests: { path: string; body: unknown }[] = [];
-  await page.route('https://tile.openstreetmap.org/**', (route) => route.abort());
-  await page.route('**/api/*', (route) => {
-    const path = new URL(route.request().url()).pathname;
-    requests.push({ path, body: route.request().postDataJSON() });
-    const json = { '/api/defaults': DEFAULTS, '/api/plan': PLAN, '/api/optimize': OPTIMIZE }[path];
-    return route.fulfill({ json });
-  });
-  return requests;
-}
+import { expect, test } from '@playwright/test';
+import { mockBackend } from './mockBackend';
 
 test('shows the yield, payback, best roof, cross-check and assumptions', async ({ page }) => {
   await mockBackend(page);
