@@ -53,3 +53,33 @@ def plane_of_array(
     # Perez is undefined once the sun is below the horizon; count those hours as dark.
     poa = poa.where(sun["zenith"] < 90, 0.0)
     return poa.assign(aoi=pvlib.irradiance.aoi(tilt, azimuth, sun["zenith"], sun["azimuth"]))
+
+
+def effective_irradiance(poa: pd.DataFrame) -> pd.Series:
+    """Irradiance that reaches the cells after reflection off the panel glass."""
+    direct_transmission = pvlib.iam.physical(poa["aoi"], n=default("glass_refractive_index"))
+    return poa["poa_direct"] * direct_transmission + poa["poa_diffuse"] * default(
+        "diffuse_transmission"
+    )
+
+
+def cell_temperature(
+    poa_global: pd.Series, temp_air: pd.Series, wind_speed: pd.Series
+) -> pd.Series:
+    """Cell temperature in °C (Faiman model). Uses the 10 m wind speed as is."""
+    return pvlib.temperature.faiman(
+        poa_global, temp_air, wind_speed, u0=default("faiman_u0"), u1=default("faiman_u1")
+    )
+
+
+def dc_power(
+    irradiance: pd.Series, cell_temp: pd.Series, kwp: float, temp_coeff: float
+) -> pd.Series:
+    """Panel output in kW before any losses (PVWatts)."""
+    return pvlib.pvsystem.pvwatts_dc(irradiance, cell_temp, kwp, temp_coeff)
+
+
+def ac_power(dc_kw: pd.Series, kwp: float, inverter_efficiency: float) -> pd.Series:
+    """Inverter output in kW (PVWatts), clipped at the inverter's AC rating."""
+    dc_rating = kwp * default("inverter_ac_ratio") / inverter_efficiency
+    return pvlib.inverter.pvwatts(dc_kw, dc_rating, inverter_efficiency)
