@@ -4,6 +4,7 @@ Weather is a DataFrame on a UTC index with columns ghi, dni, dhi (W/m²),
 temp_air (°C) and wind_speed (m/s).
 """
 
+import numpy as np
 import pandas as pd
 import pvlib
 
@@ -31,7 +32,10 @@ def solar_position(
 
 
 def plane_of_array(
-    weather: pd.DataFrame, sun: pd.DataFrame, tilt: float, azimuth: float
+    weather: pd.DataFrame,
+    sun: pd.DataFrame,
+    tilt: float | np.ndarray,
+    azimuth: float | np.ndarray,
 ) -> pd.DataFrame:
     """Irradiance on the tilted panel (Perez model), plus the angle of incidence."""
     # Perez divides by diffuse irradiance, so keep it a hair above zero.

@@ -74,7 +74,7 @@ class PvgisClient:
 
     def tmy(self, latitude: float, longitude: float) -> TypicalYear:
         """Hourly weather for a typical year."""
-        return self._fetch("tmy", _coordinates(latitude, longitude), _parse_tmy)
+        return self._fetch("tmy", _coordinates(latitude, longitude), parse_tmy)
 
     def pvcalc(self, system: PVSystem) -> PvcalcResult:
         """PVGIS's own estimate for the system, for cross-checking ours."""
@@ -144,7 +144,7 @@ def _request_error(response: httpx.Response) -> PvgisRequestError:
     return PvgisRequestError(message)
 
 
-def _parse_tmy(body: Any) -> TypicalYear:
+def parse_tmy(body: Any) -> TypicalYear:
     hours = pd.DataFrame(body["outputs"]["tmy_hourly"])
     index = pd.DatetimeIndex(pd.to_datetime(hours["time(UTC)"], format="%Y%m%d:%H%M", utc=True))
     weather = hours[list(WEATHER_COLUMNS)].rename(columns=WEATHER_COLUMNS).astype(float)

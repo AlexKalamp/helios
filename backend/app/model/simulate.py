@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from app.model import pipeline
@@ -24,9 +25,20 @@ def simulate(
 
     dc_kw already includes the system losses. See pipeline.solar_position for time_offset.
     """
-    _check_weather(weather)
+    check_weather(weather)
     sun = pipeline.solar_position(weather.index, system.latitude, system.longitude, time_offset)
-    poa = pipeline.plane_of_array(weather, sun, system.tilt, system.azimuth)
+    return power(system, weather, sun, system.tilt, system.azimuth)
+
+
+def power(
+    system: PVSystem,
+    weather: pd.DataFrame,
+    sun: pd.DataFrame,
+    tilt: float | np.ndarray,
+    azimuth: float | np.ndarray,
+) -> pd.DataFrame:
+    """The pipeline after the sun position. Tilt and azimuth may differ per row."""
+    poa = pipeline.plane_of_array(weather, sun, tilt, azimuth)
     cell_temp = pipeline.cell_temperature(
         poa["poa_global"], weather["temp_air"], weather["wind_speed"]
     )
@@ -49,7 +61,7 @@ def annual_yield(ac_kw: pd.Series, kwp: float) -> AnnualYield:
     return AnnualYield(annual, [float(v) for v in monthly], annual / kwp)
 
 
-def _check_weather(weather: pd.DataFrame) -> None:
+def check_weather(weather: pd.DataFrame) -> None:
     if weather.index.tz is None:
         raise ValueError("Weather index needs a timezone (UTC)")
     gaps = weather[WEATHER_COLUMNS].isna().sum()
