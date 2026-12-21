@@ -1,5 +1,6 @@
 """Request and response shapes of the API. Shares are fractions (0.14, not 14 %)."""
 
+from datetime import date, datetime
 from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -52,7 +53,9 @@ class PlanRequest(BaseModel):
     costs: CostsIn = CostsIn()
 
 
-class OptimizeRequest(BaseModel):
+class SystemRequest(BaseModel):
+    """For questions where the costs do not matter."""
+
     system: SystemIn
 
 
@@ -118,3 +121,30 @@ class DefaultsResponse(BaseModel):
     temp_coeff: float
     kwp_per_m2: float
     example_costs: CostsIn
+
+
+class ForecastHourOut(BaseModel):
+    time: datetime  # start of the hour, UTC
+    power_kw: float  # mean over the hour
+    cloud_cover: float
+    temp_air: float
+
+
+class BestHoursOut(BaseModel):
+    start: datetime
+    end: datetime
+
+
+class ForecastDayOut(BaseModel):
+    date: date  # local date at the system
+    energy_kwh: float
+    best_hours: BestHoursOut | None
+
+
+class ForecastResponse(BaseModel):
+    kwp: float
+    timezone: str
+    retrieved_at: datetime
+    hours: list[ForecastHourOut]
+    days: list[ForecastDayOut]
+    assumptions: list[AssumptionOut]
