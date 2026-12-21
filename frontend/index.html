@@ -124,13 +124,21 @@
       </form>
 
       <section id="results" class="results" aria-label="Results">
+        <div class="tabs" role="tablist" aria-label="What do you want to know?">
+          <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan">
+            Should I install?
+          </button>
+          <button type="button" role="tab" id="tab-forecast" aria-controls="panel-forecast">
+            Next 7 days
+          </button>
+        </div>
         <p id="progress" class="progress" role="status"></p>
         <p id="error" class="error" role="alert" hidden></p>
         <p id="stale" class="stale" hidden>
           You changed the inputs. Calculate again to update these results.
         </p>
 
-        <div id="plan" hidden>
+        <div id="panel-plan" class="panel" role="tabpanel" aria-labelledby="tab-plan" hidden>
           <h2 id="headline" class="headline"></h2>
           <p id="headline-detail" class="lead"></p>
 
@@ -185,17 +193,74 @@
             <dl id="assumptions" class="assumptions"></dl>
           </section>
         </div>
+
+        <div
+          id="panel-forecast"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tab-forecast"
+          hidden
+        >
+          <h2 id="forecast-headline" class="headline"></h2>
+          <p id="forecast-detail" class="lead"></p>
+
+          <section>
+            <h3>Best hours for heavy appliances</h3>
+            <p id="best-time" class="lead"></p>
+            <table id="days" class="days" aria-label="Energy and best hours for each day"></table>
+          </section>
+
+          <section>
+            <h3>Hour by hour</h3>
+            <p class="key">Yellow marks the best hours of each day.</p>
+            <h4>Power (kW)</h4>
+            <div class="chart-power">
+              <canvas id="power-chart" aria-label="Power in kW"></canvas>
+            </div>
+            <h4>Cloud cover (%)</h4>
+            <div class="chart-weather">
+              <canvas id="cloud-chart" aria-label="Cloud cover in percent"></canvas>
+            </div>
+            <h4>Air temperature (°C)</h4>
+            <div class="chart-weather">
+              <canvas id="temperature-chart" aria-label="Air temperature in degrees"></canvas>
+            </div>
+            <details>
+              <summary>Hourly numbers</summary>
+              <div class="scroll tall"><table id="hours-table"></table></div>
+            </details>
+          </section>
+
+          <section>
+            <h3>How sure is this?</h3>
+            <p class="lead">
+              Use it as a guide. Clouds are hard to predict, and more so towards the end of the
+              week. We have not measured how far off these forecasts are yet, so no range is shown.
+            </p>
+          </section>
+
+          <section>
+            <h3>Assumptions</h3>
+            <p>
+              <span id="forecast-source"></span>
+              <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+            </p>
+            <dl id="forecast-assumptions" class="assumptions"></dl>
+          </section>
+        </div>
       </section>
     </main>
 
     <footer>
       <p>
-        Solar and weather data:
+        Weather forecast:
+        <a href="https://open-meteo.com/">Open-Meteo</a>
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Yearly solar data:
         <a
           href="https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en"
           >PVGIS</a
         >
-        © European Commission, Joint Research Centre. Yield calculated by Helios with
+        © European Commission, Joint Research Centre. Helios turns both into solar output with
         <a href="https://pvlib-python.readthedocs.io/">pvlib</a>.
       </p>
     </footer>
