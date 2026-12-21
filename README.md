@@ -4,21 +4,38 @@
 
 Created in [T3 Code](https://t3.codes).
 
-A solar planner and 7-day PV forecast for rooftop systems. **Work in progress:** the PV model and the PVGIS client are ready; the web app is next. The full design is in [SPEC.md](SPEC.md).
+A solar planner and 7-day PV forecast for rooftop systems. **Work in progress:** the planner works (yearly yield, best roof direction and tilt, payback); the 7-day forecast is next. The full design is in [SPEC.md](SPEC.md).
 
 ## Run it locally
 
-Needs Python 3.11 or newer.
+Needs Python 3.11+ and Node 22.12+ (or 24+).
 
 ```sh
-cd backend
+cd frontend
+npm install
+npm run build
+cd ../backend
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
-.venv/bin/pytest                  # tests, no network needed
-.venv/bin/python -m app.demo      # yearly yield next to PVGIS's estimate
-.venv/bin/python -m app.demo --lat 37.98 --lon 23.73 --tilt 25 --azimuth 200 --kwp 4
+.venv/bin/uvicorn app.main:app
+```
+
+Then open http://127.0.0.1:8000. The API documentation is at `/docs`.
+
+While working on the frontend, keep the backend running and use `npm run dev` in `frontend/` for live reload.
+
+## Tests
+
+No test needs the network.
+
+```sh
+cd backend && .venv/bin/pytest
+cd frontend && npm test        # logic
+cd frontend && npm run e2e     # whole page, needs Google Chrome installed
 ```
 
 ## Data sources
 
 Solar radiation and PV reference data: [PVGIS](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en) © European Commission, Joint Research Centre.
+
+Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
