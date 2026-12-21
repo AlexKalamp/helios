@@ -36,8 +36,9 @@ def plane_of_array(
     sun: pd.DataFrame,
     tilt: float | np.ndarray,
     azimuth: float | np.ndarray,
+    sky_model: str = "perez",
 ) -> pd.DataFrame:
-    """Irradiance on the tilted panel (Perez model), plus the angle of incidence."""
+    """Irradiance on the tilted panel, plus the angle of incidence."""
     # Perez divides by diffuse irradiance, so keep it a hair above zero.
     dhi = weather["dhi"].clip(lower=1e-6)
     irradiance = pvlib.irradiance.get_total_irradiance(
@@ -51,7 +52,7 @@ def plane_of_array(
         dni_extra=pvlib.irradiance.get_extra_radiation(weather.index),
         airmass=pvlib.atmosphere.get_relative_airmass(sun["zenith"]),
         albedo=default("albedo"),
-        model="perez",
+        model=sky_model,
     )
     poa = irradiance[["poa_direct", "poa_diffuse", "poa_global"]]
     # Perez is undefined once the sun is below the horizon; count those hours as dark.
