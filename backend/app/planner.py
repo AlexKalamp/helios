@@ -3,13 +3,12 @@
 import logging
 from dataclasses import asdict
 
-from app.config import ASSUMPTIONS
+from app.assumptions import assumptions_for
 from app.model.economics import CostInputs, payback
 from app.model.optimize import optimize, orientation_yields
 from app.model.simulate import annual_yield, simulate
 from app.model.system import PVSystem
 from app.schemas import (
-    AssumptionOut,
     BestRoofOut,
     EconomicsOut,
     OptimizeResponse,
@@ -18,7 +17,8 @@ from app.schemas import (
     WeatherSourceOut,
     YourRoofOut,
 )
-from app.sources.pvgis import PvgisClient, PvgisError
+from app.sources.fetch import SourceError
+from app.sources.pvgis import PvgisClient
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ def make_plan(client: PvgisClient, system: PVSystem, costs: CostInputs) -> PlanR
         weather_source=WeatherSourceOut(
             radiation_db=year.radiation_db, year_min=year.year_min, year_max=year.year_max
         ),
-        assumptions=_assumptions(system),
+        assumptions=assumptions_for(system),
     )
 
 
@@ -67,7 +67,7 @@ def _pvgis_check(client: PvgisClient, system: PVSystem, annual_kwh: float) -> Pv
     """PVGIS's own estimate. Only a cross-check, so the plan goes ahead without it."""
     try:
         theirs = client.pvcalc(system)
-    except PvgisError as error:
+    except SourceError as error:
         logger.warning("No PVGIS cross-check: %s", error)
         return None
     return PvgisCheckOut(
@@ -76,18 +76,3 @@ def _pvgis_check(client: PvgisClient, system: PVSystem, annual_kwh: float) -> Pv
         year_to_year_sd_kwh=theirs.annual_sd_kwh,
         difference=annual_kwh / theirs.annual_kwh - 1,
     )
-
-
-def _assumptions(system: PVSystem) -> list[AssumptionOut]:
-    used = {
-        "system_loss": system.system_loss,
-        "temp_coeff": system.temp_coeff,
-    }
-    result = []
-    for key, item in ASSUMPTIONS.items():
-        value = used.get(key, item.value)
-        source = item.source if value == item.value else "Your input"
-        result.append(
-            AssumptionOut(key=key, label=item.label, value=value, unit=item.unit, source=source)
-        )
-    return result

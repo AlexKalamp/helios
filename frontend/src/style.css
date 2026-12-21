@@ -308,6 +308,34 @@ summary {
   touch-action: none;
 }
 
+/* Tabs */
+
+.tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.tabs button:hover {
+  color: var(--ink);
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--step-3);
+  color: var(--ink);
+}
+
 /* Results */
 
 .results {
@@ -323,7 +351,7 @@ summary {
   display: none;
 }
 
-.results[aria-busy='true'] #plan {
+.results[aria-busy='true'] .panel {
   opacity: 0.45;
 }
 
@@ -362,11 +390,11 @@ summary {
   margin-top: 1rem;
 }
 
-#plan > section {
+.panel > section {
   margin-top: 3rem;
 }
 
-#plan h3 {
+.panel h3 {
   margin-bottom: 0.6rem;
   font-size: 1.5rem;
   font-weight: 650;
@@ -488,6 +516,82 @@ summary {
 
 .scroll {
   overflow-x: auto;
+}
+
+.tall {
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+/* Forecast */
+
+.days {
+  width: 100%;
+  max-width: 44rem;
+  margin-top: 1rem;
+  font-size: 1.0625rem;
+}
+
+.days th,
+.days td {
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  text-align: left;
+}
+
+.days thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* Takes whatever width the text columns leave. */
+.days td:nth-child(2) {
+  width: 100%;
+}
+
+.days td:last-child {
+  padding-right: 0;
+}
+
+/* Leaves room for the number, so the longest bar never pushes it out. */
+.bar {
+  display: inline-block;
+  width: calc((100% - 3rem) * var(--share));
+  height: 1rem;
+  margin-right: 0.6rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--step-3);
+  vertical-align: -0.1em;
+}
+
+.key {
+  margin: 0;
+}
+
+.key::before {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0.9rem;
+  margin-right: 0.5rem;
+  border-radius: 3px;
+  background: var(--sun);
+  vertical-align: -0.1em;
+  content: '';
+}
+
+.panel h4 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.chart-power {
+  position: relative;
+  height: 15rem;
+}
+
+.chart-weather {
+  position: relative;
+  height: 7rem;
 }
 
 table {

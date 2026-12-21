@@ -1,4 +1,5 @@
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js';
+import { animation, applyChartStyle } from './chartStyle';
 import { about } from './format';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
@@ -21,12 +22,7 @@ export const MONTHS = [
 let chart: Chart | null = null;
 
 export function drawMonthlyChart(canvas: HTMLCanvasElement, monthlyKwh: number[]): void {
-  const style = getComputedStyle(document.documentElement);
-  const color = (name: string) => style.getPropertyValue(name).trim();
-  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.font.size = 13;
-  Chart.defaults.color = color('--muted');
-
+  const color = applyChartStyle();
   chart?.destroy();
   chart = new Chart(canvas, {
     type: 'bar',
@@ -44,7 +40,7 @@ export function drawMonthlyChart(canvas: HTMLCanvasElement, monthlyKwh: number[]
     },
     options: {
       maintainAspectRatio: false,
-      animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 400 },
+      animation: animation(),
       interaction: { mode: 'index', intersect: false },
       scales: {
         x: {

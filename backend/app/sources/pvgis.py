@@ -14,10 +14,15 @@ import pandas as pd
 from app import config
 from app.model.system import PVSystem
 from app.sources.cache import JsonCache
+from app.sources.fetch import (
+    NoDataHereError,
+    RequestRejectedError,
+    SourceUnavailableError,
+    get_with_retries,
+)
 
 T = TypeVar("T")
 
-RETRY_STATUSES = {429, 500, 502, 503, 504, 529}
 WEATHER_COLUMNS = {
     "G(h)": "ghi",
     "Gb(n)": "dni",
@@ -25,22 +30,6 @@ WEATHER_COLUMNS = {
     "T2m": "temp_air",
     "WS10m": "wind_speed",
 }
-
-
-class PvgisError(Exception):
-    """Base class for all PVGIS problems."""
-
-
-class PvgisRequestError(PvgisError):
-    """PVGIS rejected the request; the message says why."""
-
-
-class PvgisLocationError(PvgisRequestError):
-    """PVGIS has no data here, e.g. a point in the sea."""
-
-
-class PvgisUnavailableError(PvgisError):
-    """PVGIS is down, overloaded or not answering properly. Trying later may work."""
 
 
 @dataclass(frozen=True)
@@ -69,7 +58,7 @@ class PvgisClient:
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._cache = cache or JsonCache(config.CACHE_DIR, config.PVGIS_CACHE_MAX_AGE_S)
-        self._http = http or httpx.Client(timeout=config.PVGIS_TIMEOUT_S)
+        self._http = http or httpx.Client(timeout=config.REQUEST_TIMEOUT_S)
         self._sleep = sleep
 
     def tmy(self, latitude: float, longitude: float) -> TypicalYear:
@@ -101,32 +90,17 @@ class PvgisClient:
         if cached is not None:
             return parse(cached)
 
-        response = self._get_with_retries(url, params)
+        response = get_with_retries(self._http, url, params, "PVGIS", self._sleep)
+        if not response.is_success:
+            raise _request_error(response)
         try:
             body = response.json()
             result = parse(body)
         except (ValueError, KeyError, TypeError) as error:
-            raise PvgisUnavailableError("PVGIS sent an unexpected response") from error
+            raise SourceUnavailableError("PVGIS sent an unexpected response") from error
         # Only stored once it has parsed, so a bad response is never cached.
         self._cache.put(tool, key, body)
         return result
-
-    def _get_with_retries(self, url: str, params: dict[str, Any]) -> httpx.Response:
-        problem = ""
-        for delay in (*config.PVGIS_RETRY_DELAYS_S, None):
-            try:
-                response = self._http.get(url, params=params)
-            except httpx.TransportError as error:
-                problem = type(error).__name__
-            else:
-                if response.is_success:
-                    return response
-                if response.status_code not in RETRY_STATUSES:
-                    raise _request_error(response)
-                problem = f"HTTP {response.status_code}"
-            if delay is not None:
-                self._sleep(delay)
-        raise PvgisUnavailableError(f"PVGIS is not available right now ({problem})")
 
 
 def _coordinates(latitude: float, longitude: float) -> dict[str, float]:
@@ -134,14 +108,14 @@ def _coordinates(latitude: float, longitude: float) -> dict[str, float]:
     return {"lat": round(latitude, decimals), "lon": round(longitude, decimals)}
 
 
-def _request_error(response: httpx.Response) -> PvgisRequestError:
+def _request_error(response: httpx.Response) -> RequestRejectedError:
     try:
         message = str(response.json()["message"])
     except (ValueError, KeyError, TypeError):
         message = f"PVGIS rejected the request (HTTP {response.status_code})"
     if "over the sea" in message:
-        return PvgisLocationError(message)
-    return PvgisRequestError(message)
+        return NoDataHereError(message)
+    return RequestRejectedError(message)
 
 
 def parse_tmy(body: Any) -> TypicalYear:

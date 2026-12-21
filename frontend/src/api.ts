@@ -26,6 +26,14 @@ export interface PlanRequest {
   };
 }
 
+export interface Assumption {
+  key: string;
+  label: string;
+  value: number;
+  unit: string;
+  source: string;
+}
+
 export interface Plan {
   kwp: number;
   annual_kwh: number;
@@ -39,7 +47,7 @@ export interface Plan {
     difference: number;
   } | null;
   weather_source: { radiation_db: string; year_min: number; year_max: number };
-  assumptions: { key: string; label: string; value: number; unit: string; source: string }[];
+  assumptions: Assumption[];
 }
 
 export interface RoofComparison {
@@ -50,13 +58,33 @@ export interface RoofComparison {
   yours: { specific_yield: number; share_of_best: number };
 }
 
+export interface BestHours {
+  start: string;
+  end: string;
+}
+
+export interface ForecastDay {
+  date: string; // local to the roof
+  energy_kwh: number;
+  best_hours: BestHours | null;
+}
+
+export interface Forecast {
+  kwp: number;
+  timezone: string;
+  retrieved_at: string;
+  hours: { time: string; power_kw: number; cloud_cover: number; temp_air: number }[];
+  days: ForecastDay[];
+  assumptions: Assumption[];
+}
+
 /** An error whose message is written for the user. */
 export class ApiError extends Error {}
 
 const MESSAGES: Record<string, string> = {
   no_data_here:
     'There is no solar data for this spot, most likely because it is in the sea. Pick a point on land.',
-  weather_unavailable: 'The PVGIS weather service is not answering. Try again in a minute.',
+  weather_unavailable: 'The weather service is not answering. Try again in a minute.',
 };
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -82,5 +110,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 
 export const getDefaults = () => call<Defaults>('/api/defaults');
 export const getPlan = (request: PlanRequest) => call<Plan>('/api/plan', request);
+export const getForecast = (request: PlanRequest) =>
+  call<Forecast>('/api/forecast', { system: request.system });
 export const getRoofComparison = (request: PlanRequest) =>
   call<RoofComparison>('/api/optimize', { system: request.system });

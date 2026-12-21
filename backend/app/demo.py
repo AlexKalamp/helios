@@ -11,7 +11,8 @@ from collections.abc import Sequence
 from app.config import ASSUMPTIONS
 from app.model.simulate import annual_yield, simulate
 from app.model.system import PVSystem
-from app.sources.pvgis import PvgisClient, PvgisError
+from app.sources.fetch import SourceError
+from app.sources.pvgis import PvgisClient
 
 
 def main(argv: Sequence[str] | None = None, client: PvgisClient | None = None) -> int:
@@ -31,7 +32,7 @@ def main(argv: Sequence[str] | None = None, client: PvgisClient | None = None) -
     try:
         year = client.tmy(system.latitude, system.longitude)
         pvgis = client.pvcalc(system)
-    except PvgisError as error:
+    except SourceError as error:
         print(error, file=sys.stderr)
         return 1
 
