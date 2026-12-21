@@ -1,0 +1,91 @@
+{
+  "kwp": 5.0,
+  "annual_kwh": 7768.813,
+  "monthly_kwh": [
+    441.266, 426.04, 628.762, 718.254, 769.711, 803.298, 873.065, 864.897, 765.315, 615.83, 489.189,
+    373.186
+  ],
+  "specific_yield": 1553.763,
+  "economics": { "installed_cost": 6000.0, "annual_savings": 854.569, "payback_years": 7.021 },
+  "pvgis": {
+    "annual_kwh": 7608.4,
+    "monthly_kwh": [
+      417.5, 456.8, 631.8, 707.85, 762.7, 788.35, 841.75, 837.6, 728.3, 590.95, 456.4, 388.35
+    ],
+    "year_to_year_sd_kwh": 151.55,
+    "difference": 0.021083637588563464
+  },
+  "weather_source": { "radiation_db": "PVGIS-SARAH3", "year_min": 2005, "year_max": 2023 },
+  "assumptions": [
+    {
+      "key": "system_loss",
+      "label": "System losses (cables, dirt, mismatch, ageing), excluding the inverter",
+      "value": 0.14,
+      "unit": "fraction",
+      "source": "PVWatts v5 default (14.08 %), rounded"
+    },
+    {
+      "key": "temp_coeff",
+      "label": "Power change per degree of cell temperature above 25 \u00b0C",
+      "value": -0.004,
+      "unit": "1/\u00b0C",
+      "source": "Typical crystalline silicon module"
+    },
+    {
+      "key": "inverter_efficiency",
+      "label": "Nominal inverter efficiency",
+      "value": 0.96,
+      "unit": "fraction",
+      "source": "PVWatts v5 default"
+    },
+    {
+      "key": "inverter_ac_ratio",
+      "label": "Inverter AC rating relative to panel peak power",
+      "value": 1.0,
+      "unit": "kW/kWp",
+      "source": "Helios default: inverter sized to match the panels"
+    },
+    {
+      "key": "albedo",
+      "label": "Ground reflectance",
+      "value": 0.25,
+      "unit": "fraction",
+      "source": "pvlib default"
+    },
+    {
+      "key": "glass_refractive_index",
+      "label": "Refractive index of the panel glass",
+      "value": 1.526,
+      "unit": "ratio",
+      "source": "De Soto et al. 2006, via pvlib"
+    },
+    {
+      "key": "diffuse_transmission",
+      "label": "Share of diffuse light that gets through the panel glass",
+      "value": 0.95,
+      "unit": "fraction",
+      "source": "Helios default for the reflection loss of diffuse light"
+    },
+    {
+      "key": "faiman_u0",
+      "label": "Panel heat loss, constant part",
+      "value": 25.0,
+      "unit": "W/(m\u00b2\u00b7\u00b0C)",
+      "source": "Faiman 2008, via pvlib"
+    },
+    {
+      "key": "faiman_u1",
+      "label": "Panel heat loss, wind part",
+      "value": 6.84,
+      "unit": "W\u00b7s/(m\u00b3\u00b7\u00b0C)",
+      "source": "Faiman 2008, via pvlib"
+    },
+    {
+      "key": "kwp_per_m2",
+      "label": "Peak power per square metre of panel, used when you enter an area",
+      "value": 0.2,
+      "unit": "kWp/m\u00b2",
+      "source": "Helios default: 20 % efficient module"
+    }
+  ]
+}
