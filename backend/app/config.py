@@ -54,10 +54,10 @@ ASSUMPTIONS: dict[str, Assumption] = {
         "Panel heat loss, wind part", 6.84, "W·s/(m³·°C)", "Faiman 2008, via pvlib"
     ),
     "kwp_per_m2": Assumption(
-        "Peak power per square metre of panel (20 % efficient module)",
+        "Peak power per square metre of panel, used when you enter an area",
         0.20,
         "kWp/m²",
-        "Helios default: typical current module",
+        "Helios default: 20 % efficient module",
     ),
 }
 
@@ -84,3 +84,6 @@ PVGIS_COORD_DECIMALS = 2
 CACHE_DIR = Path(__file__).parent.parent / ".cache"
 # PVGIS data only changes with a new PVGIS version.
 PVGIS_CACHE_MAX_AGE_S = 180 * 24 * 3600
+
+# Created by `npm run build` in frontend/.
+FRONTEND_DIR = Path(__file__).parent.parent.parent / "frontend" / "dist"
