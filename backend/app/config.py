@@ -4,6 +4,7 @@ Everything in ASSUMPTIONS is shown to the user, so each entry names its unit and
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -57,3 +58,15 @@ ASSUMPTIONS: dict[str, Assumption] = {
 
 def default(key: str) -> float:
     return ASSUMPTIONS[key].value
+
+
+# PVGIS. The unversioned URL still serves the older 5.2 data, so the version is pinned.
+PVGIS_URL = "https://re.jrc.ec.europa.eu/api/v5_3"
+PVGIS_TIMEOUT_S = 30
+PVGIS_RETRY_DELAYS_S = (1, 3)
+# Two decimals is about 1 km, finer than the ~5 km satellite grid.
+PVGIS_COORD_DECIMALS = 2
+
+CACHE_DIR = Path(__file__).parent.parent / ".cache"
+# PVGIS data only changes with a new PVGIS version.
+PVGIS_CACHE_MAX_AGE_S = 180 * 24 * 3600
