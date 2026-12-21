@@ -1,0 +1,55 @@
+"""PV model pipeline built on pvlib. Pure functions: no network or file access.
+
+Weather is a DataFrame on a UTC index with columns ghi, dni, dhi (W/m²),
+temp_air (°C) and wind_speed (m/s).
+"""
+
+import pandas as pd
+import pvlib
+
+from app.config import default
+
+NO_OFFSET = pd.Timedelta(0)
+
+
+def solar_position(
+    times: pd.DatetimeIndex,
+    latitude: float,
+    longitude: float,
+    time_offset: pd.Timedelta = NO_OFFSET,
+) -> pd.DataFrame:
+    """Sun zenith and azimuth, labelled with the original times.
+
+    Data sources label an hour differently from the moment its irradiance represents;
+    time_offset is that difference (e.g. -30 min for a mean over the preceding hour).
+    """
+    sun = pvlib.solarposition.get_solarposition(times + time_offset, latitude, longitude)
+    return pd.DataFrame(
+        {"zenith": sun["apparent_zenith"].to_numpy(), "azimuth": sun["azimuth"].to_numpy()},
+        index=times,
+    )
+
+
+def plane_of_array(
+    weather: pd.DataFrame, sun: pd.DataFrame, tilt: float, azimuth: float
+) -> pd.DataFrame:
+    """Irradiance on the tilted panel (Perez model), plus the angle of incidence."""
+    # Perez divides by diffuse irradiance, so keep it a hair above zero.
+    dhi = weather["dhi"].clip(lower=1e-6)
+    irradiance = pvlib.irradiance.get_total_irradiance(
+        tilt,
+        azimuth,
+        sun["zenith"],
+        sun["azimuth"],
+        weather["dni"],
+        weather["ghi"],
+        dhi,
+        dni_extra=pvlib.irradiance.get_extra_radiation(weather.index),
+        airmass=pvlib.atmosphere.get_relative_airmass(sun["zenith"]),
+        albedo=default("albedo"),
+        model="perez",
+    )
+    poa = irradiance[["poa_direct", "poa_diffuse", "poa_global"]]
+    # Perez is undefined once the sun is below the horizon; count those hours as dark.
+    poa = poa.where(sun["zenith"] < 90, 0.0)
+    return poa.assign(aoi=pvlib.irradiance.aoi(tilt, azimuth, sun["zenith"], sun["azimuth"]))
