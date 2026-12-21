@@ -1,6 +1,7 @@
 """FastAPI app: the JSON API, plus the built frontend when it exists."""
 
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -8,10 +9,12 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import EXAMPLE_COSTS, FRONTEND_DIR, default
+from app.config import CITIES, EXAMPLE_COSTS, FRONTEND_DIR, default
 from app.forecaster import make_forecast
 from app.planner import compare_orientations, make_plan
+from app.roofs import RoofScanner
 from app.schemas import (
+    CityOut,
     CostsIn,
     DefaultsResponse,
     ForecastResponse,
@@ -34,6 +37,7 @@ def create_app(
     app = FastAPI(title="Helios")
     pvgis = pvgis or PvgisClient()
     open_meteo = open_meteo or OpenMeteoClient()
+    roofs = RoofScanner()
 
     # Plain functions, not async: FastAPI runs them in worker threads, so a slow
     # answer from a weather service does not block other visitors.
@@ -48,6 +52,7 @@ def create_app(
             temp_coeff=default("temp_coeff"),
             kwp_per_m2=default("kwp_per_m2"),
             example_costs=CostsIn(**EXAMPLE_COSTS),
+            cities=[CityOut(**asdict(city)) for city in CITIES],
         )
 
     @app.post("/api/plan")
@@ -56,7 +61,7 @@ def create_app(
 
     @app.post("/api/optimize")
     def optimize(request: SystemRequest) -> OptimizeResponse:
-        return compare_orientations(pvgis, request.system.to_model())
+        return compare_orientations(pvgis, roofs, request.system.to_model())
 
     @app.post("/api/forecast")
     def forecast(request: SystemRequest) -> ForecastResponse:

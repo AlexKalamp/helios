@@ -116,11 +116,18 @@ class OptimizeResponse(BaseModel):
     yours: YourRoofOut
 
 
+class CityOut(BaseModel):
+    name: str
+    latitude: float
+    longitude: float
+
+
 class DefaultsResponse(BaseModel):
     system_loss: float
     temp_coeff: float
     kwp_per_m2: float
     example_costs: CostsIn
+    cities: list[CityOut]
 
 
 class ForecastHourOut(BaseModel):
