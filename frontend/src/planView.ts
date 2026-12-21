@@ -1,14 +1,14 @@
-/** Turns API answers into the results column. */
+/** Turns API answers into the Plan tab. */
 
 import type { Plan, RoofComparison } from './api';
 import { drawHeatmap } from './dial';
 import { SHARE_STEPS } from './dialGeometry';
-import { about, assumptionValue, paybackText, percent, roofText } from './format';
+import { about, paybackText, percent, roofText } from './format';
 import { byId } from './dom';
+import { fillAssumptions, fillTable } from './tables';
 import { drawMonthlyChart, MONTHS } from './monthlyChart';
 
 export function showPlan(plan: Plan): void {
-  byId('plan').hidden = false;
   byId('headline').textContent = `This roof would make about ${about(plan.annual_kwh)} kWh a year.`;
   const spread = plan.pvgis
     ? ` The weather typically moves that up or down by about ${about(plan.pvgis.year_to_year_sd_kwh)} kWh from year to year.`
@@ -54,20 +54,7 @@ function showPvgisCheck({ pvgis }: Plan): void {
 function showAssumptions({ assumptions, weather_source: source }: Plan): void {
   byId('weather-source').textContent =
     `Weather is a typical year built from ${source.year_min}–${source.year_max} satellite data (${source.radiation_db}).`;
-  byId('assumptions').replaceChildren(
-    ...assumptions.map((item) => {
-      const row = document.createElement('div');
-      const term = document.createElement('dt');
-      term.textContent = item.label;
-      const value = document.createElement('dd');
-      value.textContent = assumptionValue(item);
-      const note = document.createElement('dd');
-      note.className = 'source';
-      note.textContent = item.source;
-      row.append(term, value, note);
-      return row;
-    }),
-  );
+  fillAssumptions(byId('assumptions'), assumptions);
 }
 
 export function showRoofComparison(
@@ -118,24 +105,4 @@ export function clearRoofComparison(message: string): void {
   byId('roof-verdict').textContent = message;
   byId('comparison').hidden = true;
   byId('heatmap-details').hidden = true;
-}
-
-function fillTable(table: HTMLTableElement, head: string[], rows: string[][]): void {
-  table.replaceChildren();
-  const headRow = table.createTHead().insertRow();
-  for (const text of head) {
-    const cell = document.createElement('th');
-    cell.scope = 'col';
-    cell.textContent = text;
-    headRow.append(cell);
-  }
-  const body = table.createTBody();
-  for (const [first, ...rest] of rows) {
-    const row = body.insertRow();
-    const name = document.createElement('th');
-    name.scope = 'row';
-    name.textContent = first ?? '';
-    row.append(name);
-    for (const text of rest) row.insertCell().textContent = text;
-  }
 }
