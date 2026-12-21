@@ -1,11 +1,13 @@
 import '@fontsource-variable/commissioner/index.css';
 import './style.css';
-import { ApiError, getDefaults, getPlan, getRoofComparison } from './api';
+import { ApiError, getDefaults, getForecast, getPlan, getRoofComparison } from './api';
+import type { PlanRequest } from './api';
 import { createRoofPicker } from './dial';
 import { byId } from './dom';
 import { roofText } from './format';
+import { showForecast } from './forecastView';
 import { createMap } from './map';
-import { clearRoofComparison, showPlan, showRoofComparison } from './results';
+import { clearRoofComparison, showPlan, showRoofComparison } from './planView';
 import {
   loadSettings,
   saveSettings,
@@ -13,6 +15,7 @@ import {
   toPlanRequest,
   type Settings,
 } from './settings';
+import { createTabs, TABS, tabFromAddress, type Tab } from './tabs';
 
 const form = byId<HTMLFormElement>('setup');
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -86,7 +89,7 @@ async function start(): Promise<void> {
   form.addEventListener('input', () => {
     syncForm();
     byId('save-status').textContent = '';
-    byId('stale').hidden = byId('plan').hidden;
+    showIfStale();
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -102,44 +105,122 @@ async function start(): Promise<void> {
   });
   byId('locate').addEventListener('click', locate);
 
-  await calculate();
+  createTabs((tab) => {
+    openTab = tab;
+    // Answers that still match the form are shown again without asking the server.
+    if (shownFor[tab] === questionFor(tab) || !form.checkValidity()) {
+      dropRunningCalculation();
+      showPanels();
+    } else {
+      void calculate();
+    }
+  });
+}
+
+let openTab: Tab = tabFromAddress();
+/** The question each tab's visible answer belongs to; missing when it has no answer. */
+const shownFor: Partial<Record<Tab, string>> = {};
+
+/** Everything a tab's answer depends on. Prices do not affect the forecast. */
+function questionFor(tab: Tab): string {
+  const request = toPlanRequest(readForm());
+  return JSON.stringify(tab === 'plan' ? request : request.system);
+}
+
+function showPanels(): void {
+  for (const tab of TABS) {
+    byId(`panel-${tab}`).hidden = tab !== openTab || shownFor[tab] === undefined;
+  }
+  showIfStale();
+}
+
+function showIfStale(): void {
+  const answered = shownFor[openTab];
+  byId('stale').hidden = answered === undefined || answered === questionFor(openTab);
 }
 
 let latestRun = 0;
 
+/** Its answer, or its error, would otherwise turn up on the wrong tab. */
+function dropRunningCalculation(): void {
+  latestRun++;
+  byId('error').hidden = true;
+  finishProgress();
+}
+
+function finishProgress(): void {
+  byId('progress').textContent = '';
+  byId('results').removeAttribute('aria-busy');
+}
+
 async function calculate(): Promise<void> {
+  const tab = openTab;
   const settings = readForm();
-  const request = toPlanRequest(settings);
+  const question = questionFor(tab);
   // A newer calculation makes the answers of an older one irrelevant.
   const run = ++latestRun;
   const outdated = () => run !== latestRun;
 
+  showPanels();
   byId('error').hidden = true;
   byId('stale').hidden = true;
   byId('progress').textContent =
-    'Fetching weather data for this spot. The first time takes a few seconds.';
+    tab === 'plan'
+      ? 'Fetching weather data for this spot. The first time takes a few seconds.'
+      : 'Fetching the latest forecast for this spot.';
   byId('results').setAttribute('aria-busy', 'true');
+  // The panel has to be visible before its charts are drawn, or they get no size.
+  const reveal = () => {
+    shownFor[tab] = question;
+    showPanels();
+  };
   try {
-    const plan = await getPlan(request);
-    if (outdated()) return;
-    showPlan(plan);
-    clearRoofComparison('Comparing every direction and tilt…');
-    // Asked second on purpose: it reuses the weather data the plan just fetched.
-    const comparison = await getRoofComparison(request).catch((error: unknown) => {
-      if (!outdated()) clearRoofComparison(messageOf(error));
-      return null;
-    });
-    if (comparison && !outdated()) showRoofComparison(comparison, settings);
+    if (tab === 'plan') await calculatePlan(settings, outdated, reveal);
+    else await calculateForecast(settings, outdated, reveal);
   } catch (error) {
     if (outdated()) return;
-    byId('plan').hidden = true;
+    delete shownFor[tab];
+    showPanels();
     showError(error);
   } finally {
-    if (!outdated()) {
-      byId('progress').textContent = '';
-      byId('results').removeAttribute('aria-busy');
-    }
+    if (!outdated()) finishProgress();
   }
+}
+
+async function calculatePlan(
+  settings: Settings,
+  outdated: () => boolean,
+  reveal: () => void,
+): Promise<void> {
+  const request = toPlanRequest(settings);
+  const plan = await getPlan(request);
+  if (outdated()) return;
+  reveal();
+  showPlan(plan);
+  clearRoofComparison('Comparing every direction and tilt…');
+  // Asked second on purpose: it reuses the weather data the plan just fetched.
+  // Finished even if the other tab is opened meanwhile, because the plan stays valid.
+  try {
+    const comparison = await getRoofComparison(request);
+    if (isCurrentPlan(request)) showRoofComparison(comparison, settings);
+  } catch (error) {
+    if (isCurrentPlan(request)) clearRoofComparison(messageOf(error));
+  }
+}
+
+function isCurrentPlan(request: PlanRequest): boolean {
+  return shownFor.plan === JSON.stringify(request);
+}
+
+async function calculateForecast(
+  settings: Settings,
+  outdated: () => boolean,
+  reveal: () => void,
+): Promise<void> {
+  const forecast = await getForecast(toPlanRequest(settings));
+  if (outdated()) return;
+  reveal();
+  showForecast(forecast);
 }
 
 function locate(): void {
