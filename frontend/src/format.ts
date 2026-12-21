@@ -1,0 +1,52 @@
+/** Text shown to the user: rounding, compass names, durations. */
+
+/** Rounds to about 1 % of the value, since the model is not more exact than that. */
+export function roundSensibly(value: number): number {
+  if (value === 0) return 0;
+  const step = 10 ** Math.floor(Math.log10(Math.abs(value))) / 20;
+  return Math.round(value / step) * step;
+}
+
+const wholeNumber = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+
+export function about(value: number): string {
+  return wholeNumber.format(roundSensibly(value));
+}
+
+export function percent(share: number, digits = 0): string {
+  return `${(share * 100).toFixed(digits)}%`;
+}
+
+const DIRECTIONS = [
+  'north',
+  'north-east',
+  'east',
+  'south-east',
+  'south',
+  'south-west',
+  'west',
+  'north-west',
+] as const;
+
+export function directionName(azimuth: number): string {
+  return DIRECTIONS[Math.round(azimuth / 45) % 8] ?? 'north';
+}
+
+export function roofText(tilt: number, azimuth: number): string {
+  return tilt === 0 ? 'flat' : `facing ${directionName(azimuth)}, tilted ${tilt}°`;
+}
+
+export function paybackText(years: number): string {
+  const halves = Math.round(years * 2);
+  if (halves < 2) return 'less than a year';
+  const whole = Math.floor(halves / 2);
+  const amount = halves % 2 ? `${whole}½` : `${whole}`;
+  return `about ${amount} ${halves === 2 ? 'year' : 'years'}`;
+}
+
+export function assumptionValue({ value, unit }: { value: number; unit: string }): string {
+  if (unit === 'fraction') return `${Number((value * 100).toFixed(2))}%`;
+  if (unit === '1/°C') return `${Number((value * 100).toFixed(3))}% per °C`;
+  if (unit === 'ratio') return `${value}`;
+  return `${value} ${unit}`;
+}
