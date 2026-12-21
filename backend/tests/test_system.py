@@ -1,6 +1,6 @@
 import pytest
 
-from app.model.system import PVSystem
+from app.model.system import PVSystem, kwp_from_area
 
 
 def make(**overrides):
@@ -41,3 +41,7 @@ def test_rejects_impossible_values(field, value):
 def test_total_loss_combines_system_losses_and_inverter():
     # PVGIS counts the inverter inside its single "system loss" figure.
     assert make().total_loss == pytest.approx(1 - 0.86 * 0.96)
+
+
+def test_panel_area_converts_to_peak_power():
+    assert kwp_from_area(25) == pytest.approx(5.0)

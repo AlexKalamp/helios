@@ -53,6 +53,20 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "faiman_u1": Assumption(
         "Panel heat loss, wind part", 6.84, "W·s/(m³·°C)", "Faiman 2008, via pvlib"
     ),
+    "kwp_per_m2": Assumption(
+        "Peak power per square metre of panel (20 % efficient module)",
+        0.20,
+        "kWp/m²",
+        "Helios default: typical current module",
+    ),
+}
+
+# Starting values for the cost form. They are examples, not claims about current prices.
+EXAMPLE_COSTS = {
+    "cost_per_kwp": 1200.0,  # €/kWp installed
+    "price_per_kwh": 0.20,  # €/kWh bought from the grid
+    "self_consumption": 0.40,  # share of the output used at home
+    "export_price_per_kwh": 0.05,  # €/kWh sold to the grid
 }
 
 
