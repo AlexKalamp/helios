@@ -1,0 +1,577 @@
+/* Two halves: the solar panel (deep silicon blue, where you describe the roof) and
+   daylight (where the answers are). Yellow is kept for the sun: the main button and
+   the best roof. */
+:root {
+  --cell: #12306b;
+  --cell-deep: #0b2352;
+  --busbar: #c9d6ec;
+  --sky: #f3f7fc;
+  --white: #ffffff;
+  --ink: #14213d;
+  --muted: #51607a;
+  --line: #d5deeb;
+  --sun: #ffc400;
+  --danger: #a3271f;
+
+  /* Heatmap steps, checked for even lightness and contrast on white. */
+  --step-0: #84b9f3;
+  --step-1: #519ced;
+  --step-2: #2f86e6;
+  --step-3: #1f69c6;
+  --step-4: #1455a6;
+  --step-5: #0a3470;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font:
+    400 1.0625rem/1.55 'Commissioner Variable',
+    system-ui,
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.results :focus-visible,
+footer :focus-visible {
+  outline-color: var(--step-3);
+}
+
+.layout {
+  display: grid;
+}
+
+/* Setup */
+
+.setup {
+  display: grid;
+  gap: 1.75rem;
+  align-content: start;
+  min-width: 0;
+  padding: 1.5rem 1.25rem 2rem;
+  background: var(--cell);
+  color: var(--white);
+}
+
+.wordmark {
+  margin: 0;
+  color: var(--sun);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.setup h1 {
+  margin-top: -1rem;
+  font-size: 2rem;
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--busbar);
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.field input:user-invalid {
+  border-color: #ff8a80;
+  box-shadow: 0 0 0 2px #ff8a80;
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.setup .hint {
+  color: var(--busbar);
+}
+
+.hint:empty {
+  display: none;
+}
+
+fieldset .hint + .row {
+  margin-top: 0.75rem;
+}
+
+.map {
+  height: 15rem;
+  margin-bottom: 0.75rem;
+  border-radius: 10px;
+  /* Keeps Leaflet's own layers below the rest of the page. */
+  isolation: isolate;
+}
+
+.pin {
+  border: 3px solid var(--cell-deep);
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  flex: 1;
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.primary:hover {
+  background: #ffd23f;
+}
+
+.quiet {
+  border-color: var(--busbar);
+  background: transparent;
+  color: var(--white);
+}
+
+.quiet:hover {
+  background: var(--cell-deep);
+}
+
+#locate {
+  margin-top: 0.75rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.actions + .hint {
+  margin-top: -1rem;
+}
+
+.facing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.facing-fields {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.roof-text {
+  min-height: 3em;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.switch {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 0.6rem;
+}
+
+.switch label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.switch input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--sun);
+}
+
+summary {
+  padding: 0.6rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Dial */
+
+.picker svg,
+.heatmap svg {
+  display: block;
+  width: 100%;
+}
+
+.dial-letter,
+.marker-label {
+  font-size: 0.13px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: currentColor;
+}
+
+.picker {
+  cursor: pointer;
+}
+
+.dial-face {
+  fill: var(--cell-deep);
+  stroke: var(--busbar);
+  stroke-width: 0.02;
+}
+
+.dial-ring {
+  fill: none;
+  stroke: var(--busbar);
+  stroke-opacity: 0.4;
+  stroke-width: 0.01;
+}
+
+.dial-arm {
+  stroke: var(--sun);
+  stroke-width: 0.03;
+}
+
+.dial-handle {
+  fill: var(--sun);
+  stroke: var(--cell-deep);
+  stroke-width: 0.03;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Results */
+
+.results {
+  min-width: 0;
+  padding: 2rem 1.25rem;
+}
+
+.results > p {
+  margin: 0 0 1rem;
+}
+
+.progress:empty {
+  display: none;
+}
+
+.results[aria-busy='true'] #plan {
+  opacity: 0.45;
+}
+
+.error,
+.stale {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: var(--white);
+}
+
+.error {
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.stale {
+  border: 1px solid var(--line);
+}
+
+.headline {
+  max-width: 17ch;
+  font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+.lead {
+  max-width: 58ch;
+  margin: 0;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.headline + .lead {
+  margin-top: 1rem;
+}
+
+#plan > section {
+  margin-top: 3rem;
+}
+
+#plan h3 {
+  margin-bottom: 0.6rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.results .hint,
+.source {
+  color: var(--muted);
+}
+
+.chart {
+  position: relative;
+  height: 17rem;
+}
+
+.comparison {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+}
+
+.heatmap {
+  max-width: 30rem;
+}
+
+.cell {
+  stroke: var(--sky);
+  stroke-width: 0.006;
+}
+
+.cell:hover {
+  stroke: var(--sun);
+  stroke-width: 0.03;
+}
+
+.step-0 {
+  --step: var(--step-0);
+}
+.step-1 {
+  --step: var(--step-1);
+}
+.step-2 {
+  --step: var(--step-2);
+}
+.step-3 {
+  --step: var(--step-3);
+}
+.step-4 {
+  --step: var(--step-4);
+}
+.step-5 {
+  --step: var(--step-5);
+}
+
+.cell {
+  fill: var(--step);
+}
+
+.marker {
+  stroke: var(--ink);
+  stroke-width: 0.025;
+  pointer-events: none;
+}
+
+.marker-best {
+  fill: var(--sun);
+}
+
+.marker-yours {
+  fill: var(--white);
+}
+
+.marker-label {
+  fill: var(--ink);
+  stroke: var(--white);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 0.1px;
+  pointer-events: none;
+}
+
+.readout {
+  min-height: 4.65em;
+  max-width: 34ch;
+  margin: 0 0 1rem;
+}
+
+.legend-title {
+  margin: 0 0 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.legend {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.legend li::before {
+  width: 1.75rem;
+  height: 1rem;
+  border-radius: 3px;
+  background: var(--step);
+  content: '';
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.35rem 1.25rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+.assumptions {
+  max-width: 44rem;
+  margin: 1rem 0 0;
+}
+
+.assumptions div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1.5rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.assumptions dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.assumptions .source {
+  grid-column: 1;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+footer {
+  padding: 1.5rem 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+footer p {
+  max-width: 75ch;
+  margin: 0;
+}
+
+a {
+  color: var(--step-3);
+}
+
+@media (min-width: 40rem) {
+  .comparison {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+@media (min-width: 62rem) {
+  .layout {
+    grid-template-columns: 27rem minmax(0, 1fr);
+  }
+
+  .setup {
+    padding: 2rem;
+  }
+
+  .results {
+    max-width: 62rem;
+    padding: 3.5rem clamp(2.5rem, 5vw, 5rem);
+  }
+
+  footer {
+    padding: 1.5rem 2rem;
+  }
+}
