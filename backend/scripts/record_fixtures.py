@@ -31,6 +31,7 @@ REQUESTS = {
             "temperature_2m,wind_speed_10m,cloud_cover,global_tilted_irradiance",
             "tilt": 30,
             "azimuth": 0,
+            "past_days": 1,
             "forecast_days": 9,
             "timezone": "auto",
             "timeformat": "unixtime",
