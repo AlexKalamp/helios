@@ -1,0 +1,120 @@
+"""Request and response shapes of the API. Shares are fractions (0.14, not 14 %)."""
+
+from typing import Self
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.config import EXAMPLE_COSTS, default
+from app.model.economics import CostInputs
+from app.model.system import PVSystem, kwp_from_area
+
+
+class SystemIn(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    tilt: float = Field(ge=0, le=90, description="Degrees from horizontal")
+    azimuth: float = Field(ge=0, le=360, description="Degrees clockwise from north, 180 = south")
+    kwp: float | None = Field(default=None, gt=0, le=1000)
+    panel_area_m2: float | None = Field(default=None, gt=0, le=5000)
+    system_loss: float = Field(default=default("system_loss"), ge=0, le=0.9)
+    temp_coeff: float = Field(default=default("temp_coeff"), ge=-0.02, le=0)
+
+    @model_validator(mode="after")
+    def _one_size(self) -> Self:
+        if (self.kwp is None) == (self.panel_area_m2 is None):
+            raise ValueError("Give either kwp or panel_area_m2")
+        return self
+
+    def to_model(self) -> PVSystem:
+        return PVSystem(
+            latitude=self.latitude,
+            longitude=self.longitude,
+            tilt=self.tilt,
+            azimuth=self.azimuth,
+            kwp=self.kwp if self.kwp is not None else kwp_from_area(self.panel_area_m2),
+            system_loss=self.system_loss,
+            temp_coeff=self.temp_coeff,
+        )
+
+
+class CostsIn(BaseModel):
+    cost_per_kwp: float = Field(default=EXAMPLE_COSTS["cost_per_kwp"], ge=0, le=100_000)
+    price_per_kwh: float = Field(default=EXAMPLE_COSTS["price_per_kwh"], ge=0, le=100)
+    self_consumption: float = Field(default=EXAMPLE_COSTS["self_consumption"], ge=0, le=1)
+    export_price_per_kwh: float = Field(default=EXAMPLE_COSTS["export_price_per_kwh"], ge=0, le=100)
+
+    def to_model(self) -> CostInputs:
+        return CostInputs(**self.model_dump())
+
+
+class PlanRequest(BaseModel):
+    system: SystemIn
+    costs: CostsIn = CostsIn()
+
+
+class OptimizeRequest(BaseModel):
+    system: SystemIn
+
+
+class AssumptionOut(BaseModel):
+    key: str
+    label: str
+    value: float
+    unit: str
+    source: str
+
+
+class EconomicsOut(BaseModel):
+    installed_cost: float
+    annual_savings: float
+    payback_years: float | None
+
+
+class PvgisCheckOut(BaseModel):
+    annual_kwh: float
+    monthly_kwh: list[float]
+    year_to_year_sd_kwh: float
+    difference: float  # ours relative to PVGIS, as a fraction
+
+
+class WeatherSourceOut(BaseModel):
+    radiation_db: str
+    year_min: int
+    year_max: int
+
+
+class PlanResponse(BaseModel):
+    kwp: float
+    annual_kwh: float
+    monthly_kwh: list[float]
+    specific_yield: float
+    economics: EconomicsOut
+    pvgis: PvgisCheckOut | None  # None when PVGIS could not answer
+    weather_source: WeatherSourceOut
+    assumptions: list[AssumptionOut]
+
+
+class BestRoofOut(BaseModel):
+    tilt: int
+    azimuth: int
+    specific_yield: float
+
+
+class YourRoofOut(BaseModel):
+    specific_yield: float
+    share_of_best: float
+
+
+class OptimizeResponse(BaseModel):
+    tilts: list[int]
+    azimuths: list[int]
+    specific_yield: list[list[float]]  # kWh/kWp per year, [tilt][azimuth]
+    best: BestRoofOut
+    yours: YourRoofOut
+
+
+class DefaultsResponse(BaseModel):
+    system_loss: float
+    temp_coeff: float
+    kwp_per_m2: float
+    example_costs: CostsIn

@@ -38,3 +38,8 @@ class PVSystem:
     def total_loss(self) -> float:
         """System and inverter losses combined, which is how PVGIS defines "system loss"."""
         return 1 - (1 - self.system_loss) * self.inverter_efficiency
+
+
+def kwp_from_area(panel_area_m2: float) -> float:
+    """Peak power that fits in an area fully covered by panels."""
+    return panel_area_m2 * default("kwp_per_m2")
