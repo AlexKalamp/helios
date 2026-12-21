@@ -1,0 +1,13 @@
+.git
+**/.venv
+**/.cache
+**/__pycache__
+**/*.egg-info
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/.DS_Store
+AGENTS.md
+PROGRESS.md
+context
