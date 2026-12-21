@@ -11,6 +11,7 @@ const DEFAULTS = {
   system_loss: 0.14,
   temp_coeff: -0.004,
   kwp_per_m2: 0.2,
+  cities: [],
   example_costs: {
     cost_per_kwp: 1200,
     price_per_kwh: 0.2,
