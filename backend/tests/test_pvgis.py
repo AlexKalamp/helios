@@ -8,12 +8,8 @@ import pytest
 from app.model.simulate import annual_yield, simulate
 from app.model.system import PVSystem
 from app.sources.cache import JsonCache
-from app.sources.pvgis import (
-    PvgisClient,
-    PvgisLocationError,
-    PvgisRequestError,
-    PvgisUnavailableError,
-)
+from app.sources.fetch import NoDataHereError, RequestRejectedError, SourceUnavailableError
+from app.sources.pvgis import PvgisClient
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TMY = json.loads((FIXTURES / "pvgis_tmy_heraklion.json").read_text())
@@ -122,7 +118,7 @@ def test_pvcalc_sends_system_and_inverter_losses_as_one_percentage(make_client):
 def test_sea_location_is_reported_and_not_retried(make_client):
     client, server = make_client(httpx.Response(400, json=SEA))
 
-    with pytest.raises(PvgisLocationError, match="over the sea"):
+    with pytest.raises(NoDataHereError, match="over the sea"):
         client.tmy(34, 20)
     assert len(server.requests) == 1
 
@@ -130,7 +126,7 @@ def test_sea_location_is_reported_and_not_retried(make_client):
 def test_other_bad_requests_keep_the_pvgis_message(make_client):
     client, _ = make_client(httpx.Response(400, json={"message": "angle: Incorrect value."}))
 
-    with pytest.raises(PvgisRequestError, match="Incorrect value"):
+    with pytest.raises(RequestRejectedError, match="Incorrect value"):
         client.pvcalc(SYSTEM)
 
 
@@ -148,7 +144,7 @@ def test_temporary_failures_are_retried(make_client, failure):
 def test_gives_up_after_three_attempts(make_client):
     client, server = make_client(*[httpx.Response(529)] * 3)
 
-    with pytest.raises(PvgisUnavailableError):
+    with pytest.raises(SourceUnavailableError):
         client.tmy(35.34, 25.13)
     assert len(server.requests) == 3
 
@@ -156,7 +152,7 @@ def test_gives_up_after_three_attempts(make_client):
 def test_failures_are_not_cached(make_client):
     client, server = make_client(httpx.Response(400, json=SEA), httpx.Response(200, json=TMY))
 
-    with pytest.raises(PvgisLocationError):
+    with pytest.raises(NoDataHereError):
         client.tmy(35.34, 25.13)
 
     assert len(client.tmy(35.34, 25.13).weather) == 8760
@@ -167,7 +163,7 @@ def test_unexpected_response_shape_is_reported_and_not_cached(make_client):
         httpx.Response(200, text="<html>maintenance</html>"), httpx.Response(200, json=TMY)
     )
 
-    with pytest.raises(PvgisUnavailableError):
+    with pytest.raises(SourceUnavailableError):
         client.tmy(35.34, 25.13)
 
     assert len(client.tmy(35.34, 25.13).weather) == 8760

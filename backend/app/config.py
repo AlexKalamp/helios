@@ -74,10 +74,12 @@ def default(key: str) -> float:
     return ASSUMPTIONS[key].value
 
 
+# Applies to every weather source.
+REQUEST_TIMEOUT_S = 30
+RETRY_DELAYS_S = (1, 3)
+
 # PVGIS. The unversioned URL still serves the older 5.2 data, so the version is pinned.
 PVGIS_URL = "https://re.jrc.ec.europa.eu/api/v5_3"
-PVGIS_TIMEOUT_S = 30
-PVGIS_RETRY_DELAYS_S = (1, 3)
 # Two decimals is about 1 km, finer than the ~5 km satellite grid.
 PVGIS_COORD_DECIMALS = 2
 
