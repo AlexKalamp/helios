@@ -35,6 +35,9 @@ export function createMap(
   map.on('click', (event) => pick(event.latlng));
   marker.on('dragend', () => pick(marker.getLatLng()));
 
+  // The form can be folded away on phones; Leaflet has to hear when it gets its size back.
+  new ResizeObserver(() => map.invalidateSize()).observe(container);
+
   return {
     show(latitude, longitude) {
       marker.setLatLng([latitude, longitude]);
