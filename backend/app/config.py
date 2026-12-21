@@ -1,0 +1,72 @@
+"""All model defaults and service settings, in one place.
+
+Everything in ASSUMPTIONS is shown to the user, so each entry names its unit and source.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Assumption:
+    label: str
+    value: float
+    unit: str
+    source: str
+
+
+ASSUMPTIONS: dict[str, Assumption] = {
+    "system_loss": Assumption(
+        "System losses (cables, dirt, mismatch, ageing), excluding the inverter",
+        0.14,
+        "fraction",
+        "PVWatts v5 default (14.08 %), rounded",
+    ),
+    "temp_coeff": Assumption(
+        "Power change per degree of cell temperature above 25 °C",
+        -0.004,
+        "1/°C",
+        "Typical crystalline silicon module",
+    ),
+    "inverter_efficiency": Assumption(
+        "Nominal inverter efficiency", 0.96, "fraction", "PVWatts v5 default"
+    ),
+    "inverter_ac_ratio": Assumption(
+        "Inverter AC rating relative to panel peak power",
+        1.0,
+        "kW/kWp",
+        "Helios default: inverter sized to match the panels",
+    ),
+    "albedo": Assumption("Ground reflectance", 0.25, "fraction", "pvlib default"),
+    "glass_refractive_index": Assumption(
+        "Refractive index of the panel glass", 1.526, "ratio", "De Soto et al. 2006, via pvlib"
+    ),
+    "diffuse_transmission": Assumption(
+        "Share of diffuse light that gets through the panel glass",
+        0.95,
+        "fraction",
+        "Helios default for the reflection loss of diffuse light",
+    ),
+    "faiman_u0": Assumption(
+        "Panel heat loss, constant part", 25.0, "W/(m²·°C)", "Faiman 2008, via pvlib"
+    ),
+    "faiman_u1": Assumption(
+        "Panel heat loss, wind part", 6.84, "W·s/(m³·°C)", "Faiman 2008, via pvlib"
+    ),
+}
+
+
+def default(key: str) -> float:
+    return ASSUMPTIONS[key].value
+
+
+# PVGIS. The unversioned URL still serves the older 5.2 data, so the version is pinned.
+PVGIS_URL = "https://re.jrc.ec.europa.eu/api/v5_3"
+PVGIS_TIMEOUT_S = 30
+PVGIS_RETRY_DELAYS_S = (1, 3)
+# Two decimals is about 1 km, finer than the ~5 km satellite grid.
+PVGIS_COORD_DECIMALS = 2
+
+CACHE_DIR = Path(__file__).parent.parent / ".cache"
+# PVGIS data only changes with a new PVGIS version.
+PVGIS_CACHE_MAX_AGE_S = 180 * 24 * 3600

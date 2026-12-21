@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "helios-backend"
+version = "0.1.0"
+description = "Helios backend: PV yield model and weather data clients"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx==0.29.0",
+    "numpy>=2.0",
+    "pandas>=3.0,<4",
+    "pvlib==0.16.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black==26.12.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.black]
+line-length = 100
