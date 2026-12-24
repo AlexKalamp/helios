@@ -2,6 +2,8 @@
 
 # Helios
 
+**Try it: [helios-inkt.onrender.com](https://helios-inkt.onrender.com)** (the free server sleeps when idle, so the first visit can take about a minute)
+
 What would solar panels make on your roof, and how much this week? Pick a place in the world, set the direction, tilt and size, and Helios shows:
 
 - the energy per month and year, compared with the best possible roof at that spot,
