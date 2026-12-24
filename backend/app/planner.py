@@ -11,7 +11,7 @@ from app.model.battery import EnergyUse, use_energy
 from app.model.economics import CostInputs, payback
 from app.model.household import household_load
 from app.model.optimize import orientation_yields
-from app.model.simulate import annual_yield, simulate
+from app.model.simulate import annual_yield, total_power
 from app.model.system import PVSystem
 from app.roofs import RoofScanner
 from app.schemas import (
@@ -33,10 +33,12 @@ from app.sources.pvgis import PvgisClient
 logger = logging.getLogger(__name__)
 
 
-def make_plan(client: PvgisClient, system: PVSystem, costs: CostsIn) -> PlanResponse:
+def make_plan(client: PvgisClient, sides: list[PVSystem], costs: CostsIn) -> PlanResponse:
+    system = sides[0]  # place and losses are the same for all
+    kwp = sum(side.kwp for side in sides)
     year = client.tmy(system.latitude, system.longitude)
-    ac_kw = simulate(system, year.weather, year.time_offset)["ac_kw"]
-    result = annual_yield(ac_kw, system.kwp)
+    ac_kw = total_power(sides, year.weather, year.time_offset)
+    result = annual_yield(ac_kw, kwp)
     household, batteries = _own_use(system, ac_kw, costs)
     prices = CostInputs(
         cost_per_kwp=costs.cost_per_kwp,
@@ -45,14 +47,14 @@ def make_plan(client: PvgisClient, system: PVSystem, costs: CostsIn) -> PlanResp
         export_price_per_kwh=costs.export_price_per_kwh,
     )
     return PlanResponse(
-        kwp=system.kwp,
+        kwp=kwp,
         annual_kwh=result.annual_kwh,
         monthly_kwh=result.monthly_kwh,
         specific_yield=result.specific_yield,
-        economics=EconomicsOut(**asdict(payback(result.annual_kwh, system.kwp, prices))),
+        economics=EconomicsOut(**asdict(payback(result.annual_kwh, kwp, prices))),
         household=household,
         batteries=batteries,
-        pvgis=_pvgis_check(client, system, result.annual_kwh),
+        pvgis=_pvgis_check(client, sides, result.annual_kwh),
         weather_source=WeatherSourceOut(
             radiation_db=year.radiation_db, year_min=year.year_min, year_max=year.year_max
         ),
@@ -102,13 +104,17 @@ def _own_use(
 
 
 def compare_orientations(
-    client: PvgisClient, scanner: RoofScanner, system: PVSystem
+    client: PvgisClient, scanner: RoofScanner, sides: list[PVSystem]
 ) -> OptimizeResponse:
+    system = sides[0]
     year = client.tmy(system.latitude, system.longitude)
     roofs = scanner.scan(system, year)
-    (yours,) = orientation_yields(
-        system, year.weather, year.time_offset, [(system.tilt, system.azimuth)]
+    yields = orientation_yields(
+        system, year.weather, year.time_offset, [(side.tilt, side.azimuth) for side in sides]
     )
+    # Both sides together, per kWp.
+    produced = sum(side.kwp * y for side, y in zip(sides, yields, strict=True))
+    yours = produced / sum(side.kwp for side in sides)
     return OptimizeResponse(
         tilts=list(roofs.tilts),
         azimuths=list(roofs.azimuths),
@@ -126,16 +132,20 @@ def compare_orientations(
     )
 
 
-def _pvgis_check(client: PvgisClient, system: PVSystem, annual_kwh: float) -> PvgisCheckOut | None:
+def _pvgis_check(
+    client: PvgisClient, sides: list[PVSystem], annual_kwh: float
+) -> PvgisCheckOut | None:
     """PVGIS's own estimate. Only a cross-check, so the plan goes ahead without it."""
     try:
-        theirs = client.pvcalc(system)
+        theirs = [client.pvcalc(side) for side in sides]
     except SourceError as error:
         logger.warning("No PVGIS cross-check: %s", error)
         return None
+    total = sum(side.annual_kwh for side in theirs)
     return PvgisCheckOut(
-        annual_kwh=theirs.annual_kwh,
-        monthly_kwh=theirs.monthly_kwh,
-        year_to_year_sd_kwh=theirs.annual_sd_kwh,
-        difference=annual_kwh / theirs.annual_kwh - 1,
+        annual_kwh=total,
+        monthly_kwh=[sum(month) for month in zip(*(s.monthly_kwh for s in theirs), strict=True)],
+        # A sunny year is sunny for both sides, so their variations add up.
+        year_to_year_sd_kwh=sum(side.annual_sd_kwh for side in theirs),
+        difference=annual_kwh / total - 1,
     )
