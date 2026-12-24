@@ -1,4 +1,4 @@
-"""One look for all report figures."""
+"""One look for all figures."""
 
 import json
 from pathlib import Path
@@ -7,13 +7,13 @@ import matplotlib
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).parent
-FIGURES = HERE.parent / "report" / "figures"
+FIGURES = HERE / "figures"
 RESULTS = HERE / "results"
 
 BLUE, ORANGE, PURPLE = "#1f69c6", "#d9730d", "#7a5cc0"
 INK, MUTED, GRID, NEUTRAL = "#1b2733", "#5a6875", "#dfe5eb", "#9aa7b3"
 
-WIDTH = 6.3  # inches, the text width of the report
+WIDTH = 6.3  # inches, the text width of an A4 page
 
 matplotlib.use("Agg")
 plt.rcParams.update(

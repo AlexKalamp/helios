@@ -1,7 +1,11 @@
-# Local working notes (never committed)
+# Local only: working notes, design spec and the written report
 AGENTS.md
+CLAUDE.md
 PROGRESS.md
+SPEC.md
 context/
+report/
+assets/icon.svg
 
 # Python
 __pycache__/
@@ -25,5 +29,6 @@ backend/.cache/
 frontend/test-results/
 frontend/playwright-report/
 
-# Raw downloads behind analysis/data
+# Raw downloads and generated figures
 analysis/.cache/
+analysis/figures/
