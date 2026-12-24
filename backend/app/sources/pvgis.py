@@ -72,8 +72,8 @@ class PvgisClient:
             # Output is proportional to size, so ask for 1 kWp and share the cache entry.
             "peakpower": 1,
             "loss": round(100 * system.total_loss, 2),
-            "angle": system.tilt,
-            "aspect": system.azimuth - 180,  # PVGIS counts from south
+            "angle": float(system.tilt),
+            "aspect": float(system.azimuth - 180),  # PVGIS counts from south
         }
         per_kwp = self._fetch("PVcalc", params, _parse_pvcalc)
         return PvcalcResult(
