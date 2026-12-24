@@ -7,6 +7,12 @@ export function rough(value: number): string {
   return new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 2 }).format(value);
 }
 
+/** The range that held the outcome on 8 of 10 past days like this one. */
+export function likelyRange({ low_kwh, high_kwh }: ForecastDay): string {
+  const [low, high] = [rough(low_kwh), rough(high_kwh)];
+  return low === high ? `about ${low}` : `${low}–${high}`;
+}
+
 export function localHour(time: string, timeZone: string): number {
   const text = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' });
   return Number(text.format(new Date(time)));
