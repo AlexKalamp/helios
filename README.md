@@ -2,6 +2,8 @@
 
 # Helios
 
+[![Tests](https://github.com/AlexKalamp/helios/actions/workflows/tests.yml/badge.svg)](https://github.com/AlexKalamp/helios/actions/workflows/tests.yml)
+
 **Try it: [helios-inkt.onrender.com](https://helios-inkt.onrender.com)** (the free server sleeps when idle, so the first visit can take about a minute)
 
 What would solar panels make on your roof, and how much this week? Click your building on the map or draw your roof, or type in the location, direction, tilt and size. Helios shows:
@@ -52,7 +54,7 @@ While working on the frontend, keep the backend running and use `npm run dev` in
 
 ## Tests
 
-No test needs the network.
+No test needs the network. GitHub runs all of them on every change to `main`.
 
 ```sh
 cd backend && .venv/bin/pytest
