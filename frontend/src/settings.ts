@@ -10,6 +10,12 @@ export interface Settings {
   sizeMode: 'kwp' | 'area';
   kwp: number;
   panelArea: number;
+  /** Panels on a second roof side too; the fields below only count then. */
+  twoSides: boolean;
+  secondTilt: number;
+  secondAzimuth: number;
+  secondKwp: number;
+  secondPanelArea: number;
   systemLossPct: number;
   tempCoeffPct: number;
   costPerKwp: number;
@@ -18,6 +24,11 @@ export interface Settings {
   annualUseKwh: number;
   batteryKwh: number;
   batteryCostPerKwh: number;
+}
+
+export interface Side {
+  tilt: number;
+  azimuth: number;
 }
 
 const STORAGE_KEY = 'helios.system';
@@ -39,6 +50,11 @@ export function settingsFromDefaults(defaults: Defaults): Settings {
     sizeMode: 'kwp',
     kwp: 5,
     panelArea: 25,
+    twoSides: false,
+    secondTilt: START_TILT,
+    secondAzimuth: 0,
+    secondKwp: 5,
+    secondPanelArea: 25,
     systemLossPct: toPercent(defaults.system_loss),
     tempCoeffPct: toPercent(defaults.temp_coeff),
     costPerKwp: costs.cost_per_kwp,
@@ -50,18 +66,34 @@ export function settingsFromDefaults(defaults: Defaults): Settings {
   };
 }
 
+/** One or two roof sides. */
+export function sidesOf(settings: Settings): Side[] {
+  const { tilt, azimuth, twoSides, secondTilt, secondAzimuth } = settings;
+  const first = { tilt, azimuth };
+  return twoSides ? [first, { tilt: secondTilt, azimuth: secondAzimuth }] : [first];
+}
+
 export function toPlanRequest(settings: Settings): PlanRequest {
-  const byArea = settings.sizeMode === 'area';
+  const size = (kwp: number, area: number) =>
+    settings.sizeMode === 'area'
+      ? { kwp: null, panel_area_m2: area }
+      : { kwp, panel_area_m2: null };
   return {
     system: {
       latitude: settings.latitude,
       longitude: settings.longitude,
       tilt: settings.tilt,
       azimuth: settings.azimuth,
-      kwp: byArea ? null : settings.kwp,
-      panel_area_m2: byArea ? settings.panelArea : null,
+      ...size(settings.kwp, settings.panelArea),
       system_loss: toShare(settings.systemLossPct),
       temp_coeff: toShare(settings.tempCoeffPct),
+      second: settings.twoSides
+        ? {
+            tilt: settings.secondTilt,
+            azimuth: settings.secondAzimuth,
+            ...size(settings.secondKwp, settings.secondPanelArea),
+          }
+        : null,
     },
     costs: {
       cost_per_kwp: settings.costPerKwp,
@@ -84,10 +116,7 @@ export function saveSettings(storage: Storage, settings: Settings): boolean {
   }
 }
 
-/**
- * Returns null when nothing usable is saved. Fields added since it was saved start at their
- * standard values, and fields that no longer exist are dropped.
- */
+/** Returns null when nothing usable is saved. */
 export function loadSettings(storage: Storage, standard: Settings): Settings | null {
   let saved: Record<string, unknown>;
   try {
@@ -97,6 +126,14 @@ export function loadSettings(storage: Storage, standard: Settings): Settings | n
   } catch {
     return null;
   }
+  return complete(saved, standard);
+}
+
+/**
+ * Fields added since these settings were saved or shared start at their standard values, and
+ * fields that no longer exist are dropped. Returns null when they do not describe a system.
+ */
+export function complete(saved: Record<string, unknown>, standard: Settings): Settings | null {
   // Without these it is not a system someone described.
   if (!['latitude', 'longitude', 'tilt', 'azimuth'].every((key) => key in saved)) return null;
   const entries = Object.entries(standard).map(([key, value]) => [key, saved[key] ?? value]);
@@ -105,9 +142,12 @@ export function loadSettings(storage: Storage, standard: Settings): Settings | n
 }
 
 function isSettings(value: unknown, standard: Settings): value is Settings {
-  const { sizeMode, ...numbers } = value as Record<string, unknown>;
+  const { sizeMode, twoSides, ...numbers } = value as Record<string, unknown>;
   return (
     (sizeMode === 'kwp' || sizeMode === 'area') &&
-    Object.keys(standard).every((key) => key === 'sizeMode' || Number.isFinite(numbers[key]))
+    typeof twoSides === 'boolean' &&
+    Object.keys(standard).every(
+      (key) => key === 'sizeMode' || key === 'twoSides' || Number.isFinite(numbers[key]),
+    )
   );
 }

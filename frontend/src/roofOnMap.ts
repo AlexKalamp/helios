@@ -5,7 +5,7 @@
 
 import { findBuilding } from './buildings';
 import { byId } from './dom';
-import { about, directionName } from './format';
+import { about, capital, directionName } from './format';
 import { createMap } from './map';
 import {
   centre,
@@ -47,7 +47,7 @@ export interface RoofOnMap {
 }
 
 export function createRoofOnMap(
-  start: Point,
+  start: Settings,
   coverage: number,
   setFields: (values: Partial<Settings>) => void,
 ): RoofOnMap {
@@ -56,6 +56,8 @@ export function createRoofOnMap(
   let roof: Roof | null = null;
   /** Chosen as a flat roof, which the direction alone does not tell. */
   let flat = false;
+  /** What the form says. */
+  let form: Settings = start;
   /** The corners so far, or null when not drawing. */
   let corners: Point[] | null = null;
   let latestLookup = 0;
@@ -128,6 +130,7 @@ export function createRoofOnMap(
     sayWhatToDo();
     setFields({
       azimuth: sunnySide(picked.directions, middle.latitude),
+      twoSides: false,
       sizeMode: 'area',
       panelArea: panelArea(picked.area * share),
     });
@@ -135,15 +138,18 @@ export function createRoofOnMap(
 
   function listSides(directions: number[], latitude: number): void {
     const best = sunnySide(directions, latitude);
-    const sunniestFirst = [0, 90, 270, 180].map((turn) => (best + turn) % 360);
+    const turned = (turn: number) => (best + turn) % 360;
     const equator = directionName(towardsEquator(latitude));
     byId('roof-sides').replaceChildren(
-      ...sunniestFirst.map((direction) => {
-        const name = directionName(direction);
-        return option(
-          `${direction}`,
-          `${name.charAt(0).toUpperCase()}${name.slice(1)} (${direction}°)`,
-        );
+      ...[0, 90, 270, 180].map((turn) => {
+        const direction = turned(turn);
+        return option(`${direction}`, `${capital(directionName(direction))} (${direction}°)`);
+      }),
+      ...[90, 0].map((turn) => {
+        // From low to high, so east comes before west.
+        const [a, b] = [turned(turn), turned(turn + 180)].sort((x, y) => x - y) as [number, number];
+        const names = `${capital(directionName(a))} and ${directionName(b)}`;
+        return option(pairValue(a, b), `${names} (${a}° and ${b}°)`);
       }),
       option('flat', `Flat roof, with panels on frames facing ${equator}`),
     );
@@ -152,15 +158,35 @@ export function createRoofOnMap(
   byId('roof-sides').addEventListener('input', (event) => {
     const { value } = event.target as HTMLInputElement;
     flat = value === 'flat';
-    setFields(
-      flat
-        ? { azimuth: towardsEquator(spot.latitude), tilt: START_TILT }
-        : { azimuth: Number(value) },
-    );
+    const [azimuth, second] = value.split('+').map(Number);
+    if (flat) {
+      setFields({ twoSides: false, azimuth: towardsEquator(spot.latitude), tilt: START_TILT });
+    } else if (second === undefined) {
+      setFields({ twoSides: false, azimuth });
+    } else {
+      // The same on both sides, as long as it fits: each side is half of the roof.
+      const each = panelArea(Math.min(form.panelArea || 0, (roof?.area ?? 0) / 2));
+      setFields({
+        twoSides: true,
+        azimuth,
+        secondAzimuth: second,
+        secondTilt: form.tilt || START_TILT,
+        secondKwp: form.kwp || form.secondKwp,
+        panelArea: each,
+        secondPanelArea: each,
+      });
+    }
   });
   const slider = byId<HTMLInputElement>('roof-share-slider');
   slider.addEventListener('input', () => {
-    if (roof) setFields({ panelArea: panelArea((roof.area * slider.valueAsNumber) / 100) });
+    if (!roof) return;
+    const total = (roof.area * slider.valueAsNumber) / 100;
+    if (form.twoSides) {
+      const each = panelArea(total / 2);
+      setFields({ panelArea: each, secondPanelArea: each });
+    } else {
+      setFields({ panelArea: panelArea(total) });
+    }
   });
 
   // Drawing
@@ -231,6 +257,7 @@ export function createRoofOnMap(
   return {
     zoomIn: () => map.zoomIn(),
     show(now) {
+      form = now;
       if (now.latitude !== spot.latitude || now.longitude !== spot.longitude) {
         spot = { latitude: now.latitude, longitude: now.longitude };
         forgetRoof();
@@ -243,19 +270,24 @@ export function createRoofOnMap(
       const what = roof.source === 'building' ? 'This building covers' : 'You drew';
       byId('roof-size').textContent = `${what} about ${about(roof.area)} m²`;
       byId('roof-note').textContent = NOTES[roof.source];
-      flat &&= now.azimuth === towardsEquator(spot.latitude);
-      const chosen = flat ? 'flat' : `${now.azimuth}`;
+      flat &&= !now.twoSides && now.azimuth === towardsEquator(spot.latitude);
+      const single = flat ? 'flat' : `${now.azimuth}`;
+      const chosen = now.twoSides ? pairValue(now.azimuth, now.secondAzimuth) : single;
       for (const input of byId('roof-sides').querySelectorAll('input')) {
         input.checked = input.value === chosen;
       }
       // A size given in kWp says nothing about the area.
       byId('roof-share').hidden = now.sizeMode !== 'area';
-      const share = Math.round(((now.panelArea || 0) / roof.area) * 100);
+      const panels = (now.panelArea || 0) + (now.twoSides ? now.secondPanelArea || 0 : 0);
+      const share = Math.round((panels / roof.area) * 100);
       slider.value = `${share}`;
       byId('roof-share-text').textContent = `${share}%`;
     },
   };
 }
+
+/** The same whichever side comes first. */
+const pairValue = (a: number, b: number) => `${Math.min(a, b)}+${Math.max(a, b)}`;
 
 function panelArea(area: number): number {
   return Number(Math.min(PANEL_AREA.max, Math.max(PANEL_AREA.min, area)).toFixed(1));
