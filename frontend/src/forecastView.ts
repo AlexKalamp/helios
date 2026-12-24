@@ -48,7 +48,7 @@ export function showForecast(forecast: Forecast): void {
     month: 'long',
   }).format(retrieved);
   byId('forecast-source').textContent =
-    `Forecast fetched on ${date} at ${clock(forecast.retrieved_at, timezone)}. All times are local to the roof (${timezone.replace('_', ' ')}).`;
+    `Forecast fetched on ${date} at ${clock(forecast.retrieved_at, timezone)}. All times are local to the roof (${timezone.replaceAll('_', ' ')}).`;
   fillAssumptions(byId('forecast-assumptions'), forecast.assumptions);
 }
 
