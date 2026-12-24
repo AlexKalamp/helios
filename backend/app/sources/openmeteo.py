@@ -74,6 +74,9 @@ def _weather(hourly: dict[str, list[float | None]]) -> pd.DataFrame:
     labels = pd.DatetimeIndex(pd.to_datetime(hourly["time"], unit="s", utc=True))
     if len(labels) < 2 or (labels[1:] - labels[:-1] != pd.Timedelta(hours=1)).any():
         raise ValueError("The forecast is not hourly")
+    # pandas would quietly repeat a single value for every hour.
+    if any(len(hourly[name]) != len(labels) for name in LIMITS):
+        raise ValueError("The columns differ in length")
     data = pd.DataFrame({name: hourly[name] for name in LIMITS}, index=labels, dtype=float)
     for name, (low, high) in LIMITS.items():
         # Also false for missing values.
