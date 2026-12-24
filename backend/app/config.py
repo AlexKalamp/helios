@@ -70,6 +70,12 @@ EXAMPLE_COSTS = {
 }
 
 
+# Where the "covered with panels" slider starts after picking a building: panels on one side of
+# a pitched roof, or in spaced rows on a flat one, with room left at the edges. A rough guess
+# by Helios; the user sees it and moves it.
+ROOF_COVERAGE = 0.35
+
+
 @dataclass(frozen=True)
 class City:
     name: str

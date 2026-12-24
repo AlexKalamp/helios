@@ -11,6 +11,7 @@ const DEFAULTS = {
   system_loss: 0.14,
   temp_coeff: -0.004,
   kwp_per_m2: 0.2,
+  roof_coverage: 0.35,
   cities: [],
   forecast_request: { url: '', params: {}, coord_decimals: 2, max_age_s: 3600 },
   example_costs: {

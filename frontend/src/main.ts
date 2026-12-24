@@ -13,7 +13,7 @@ import { createRoofPicker } from './dial';
 import { byId } from './dom';
 import { roofText } from './format';
 import { showForecast } from './forecastView';
-import { createMap } from './map';
+import { createRoofOnMap } from './roofOnMap';
 import { clearRoofComparison, showPlan, showRoofComparison } from './planView';
 import {
   loadSettings,
@@ -52,12 +52,16 @@ function readForm(): Settings {
 
 function fillForm(settings: Settings): void {
   for (const name of NUMBER_FIELDS) field(name).value = `${settings[name]}`;
-  form.querySelector<HTMLInputElement>(`[name=sizeMode][value=${settings.sizeMode}]`)!.checked =
-    true;
+  checkSizeMode(settings.sizeMode);
 }
 
-function setFields(values: Partial<Record<(typeof NUMBER_FIELDS)[number], number>>): void {
-  for (const [name, value] of Object.entries(values)) field(name).value = `${value}`;
+function checkSizeMode(mode: Settings['sizeMode']): void {
+  form.querySelector<HTMLInputElement>(`[name=sizeMode][value=${mode}]`)!.checked = true;
+}
+
+function setFields({ sizeMode, ...numbers }: Partial<Settings>): void {
+  for (const [name, value] of Object.entries(numbers)) field(name).value = `${value}`;
+  if (sizeMode) checkSizeMode(sizeMode);
   form.dispatchEvent(new Event('input'));
 }
 
@@ -88,9 +92,7 @@ async function start(): Promise<void> {
     if (city) setFields({ latitude: city.latitude, longitude: city.longitude });
   });
 
-  const map = createMap(byId('map'), settings, (latitude, longitude) =>
-    setFields({ latitude, longitude }),
-  );
+  const roof = createRoofOnMap(settings, defaults.roof_coverage, setFields);
   const picker = createRoofPicker(byId('picker'), (tilt, azimuth) => setFields({ tilt, azimuth }));
 
   const syncForm = () => {
@@ -113,7 +115,7 @@ async function start(): Promise<void> {
       byId('summary-text').textContent = `${size}, ${text}`;
     }
     if (field('latitude').validity.valid && field('longitude').validity.valid) {
-      map.show(now.latitude, now.longitude);
+      roof.show(now);
       const city = defaults.cities.find(
         ({ latitude, longitude }) => latitude === now.latitude && longitude === now.longitude,
       );
@@ -141,7 +143,7 @@ async function start(): Promise<void> {
       ? 'Saved in this browser. It will be here next time.'
       : 'This browser does not allow saving.';
   });
-  byId('locate').addEventListener('click', locate);
+  byId('locate').addEventListener('click', () => locate(roof.zoomIn));
   byId('edit').addEventListener('click', () => {
     foldForm(false);
     form.scrollIntoView();
@@ -281,7 +283,7 @@ async function calculateForecast(
   showForecast(forecast);
 }
 
-function locate(): void {
+function locate(found: () => void): void {
   const status = byId('locate-status');
   if (!('geolocation' in navigator)) {
     status.textContent = 'This browser cannot share a location. Use the map instead.';
@@ -292,9 +294,10 @@ function locate(): void {
     ({ coords }) => {
       status.textContent = '';
       setFields({
-        latitude: Number(coords.latitude.toFixed(3)),
-        longitude: Number(coords.longitude.toFixed(3)),
+        latitude: Number(coords.latitude.toFixed(5)),
+        longitude: Number(coords.longitude.toFixed(5)),
       });
+      found();
     },
     () => {
       status.textContent = 'Could not get your location. Use the map instead.';

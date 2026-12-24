@@ -31,7 +31,31 @@
               <option value="">Somewhere else</option>
             </select>
           </label>
+          <p id="map-hint" class="hint" role="status"></p>
           <div id="map" class="map"></div>
+          <div id="map-tools" class="tools">
+            <button type="button" id="locate" class="quiet">Use my location</button>
+            <button type="button" id="zoom-in" class="quiet">Zoom in to the pin</button>
+            <button type="button" id="draw" class="quiet">Draw the roof</button>
+          </div>
+          <div id="draw-tools" class="tools" hidden>
+            <button type="button" id="draw-finish" class="quiet">Finish</button>
+            <button type="button" id="draw-undo" class="quiet">Undo corner</button>
+            <button type="button" id="draw-cancel" class="quiet">Cancel</button>
+          </div>
+          <p id="locate-status" class="hint" role="status"></p>
+          <div id="roof" class="roof" hidden>
+            <p id="roof-size" class="roof-size"></p>
+            <fieldset>
+              <legend>Panels face</legend>
+              <div id="roof-sides" class="sides"></div>
+            </fieldset>
+            <label id="roof-share" class="field">
+              <span>Covered with panels: <span id="roof-share-text"></span></span>
+              <input id="roof-share-slider" type="range" min="5" max="100" />
+            </label>
+            <p id="roof-note" class="hint"></p>
+          </div>
           <div class="row">
             <label class="field">
               Latitude
@@ -42,8 +66,6 @@
               <input name="longitude" type="number" min="-180" max="180" step="any" required />
             </label>
           </div>
-          <button type="button" id="locate" class="quiet">Use my location</button>
-          <p id="locate-status" class="hint" role="status"></p>
         </fieldset>
 
         <fieldset>
@@ -285,6 +307,13 @@
         >
         © European Commission, Joint Research Centre. Helios turns both into solar output with
         <a href="https://pvlib-python.readthedocs.io/">pvlib</a>.
+      </p>
+      <p>
+        Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+        Building outlines: <a href="https://openfreemap.org/">OpenFreeMap</a>,
+        <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data from OpenStreetMap. When
+        you click a building, your browser asks OpenFreeMap for the outlines of an area about 2 km
+        wide, so it sees your internet address but not which building you picked.
       </p>
     </footer>
     <script type="module" src="/src/main.ts"></script>

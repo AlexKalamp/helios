@@ -190,17 +190,44 @@ fieldset .hint + .row {
 }
 
 .map {
-  height: 15rem;
+  height: 18rem;
   margin-block: 0.75rem;
   border-radius: 10px;
   /* Keeps Leaflet's own layers below the rest of the page. */
   isolation: isolate;
 }
 
+/* Close enough to pick a building, where a click means more than "around here". */
+.map.close {
+  cursor: pointer;
+}
+
+.map.drawing {
+  cursor: crosshair;
+}
+
+.map.drawing .pin {
+  display: none;
+}
+
 .pin {
   border: 3px solid var(--cell-deep);
   border-radius: 50%;
   background: var(--sun);
+}
+
+.outline,
+.corner {
+  stroke: var(--cell-deep);
+  stroke-width: 3;
+  stroke-opacity: 1;
+  fill: var(--sun);
+  fill-opacity: 0.35;
+}
+
+.corner {
+  fill: var(--white);
+  fill-opacity: 1;
 }
 
 button {
@@ -233,8 +260,66 @@ button {
   background: var(--cell-deep);
 }
 
-#locate {
-  margin-top: 0.75rem;
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tools .quiet {
+  padding-inline: 0.8rem;
+}
+
+.quiet:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.roof {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--cell-deep);
+}
+
+.roof legend {
+  margin-bottom: 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.roof-size {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.roof .hint {
+  margin: 0;
+}
+
+.sides label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2.75rem;
+  line-height: 1.3;
+}
+
+.sides input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--sun);
+}
+
+.field input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--sun);
 }
 
 .actions {
@@ -694,6 +779,10 @@ footer {
 footer p {
   max-width: 75ch;
   margin: 0;
+}
+
+footer p + p {
+  margin-top: 0.75rem;
 }
 
 a {
