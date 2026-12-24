@@ -4,7 +4,7 @@
 
 **Try it: [helios-inkt.onrender.com](https://helios-inkt.onrender.com)** (the free server sleeps when idle, so the first visit can take about a minute)
 
-What would solar panels make on your roof, and how much this week? Pick a place in the world, set the direction, tilt and size, and Helios shows:
+What would solar panels make on your roof, and how much this week? Click your building on the map or draw your roof, or type in the location, direction, tilt and size. Helios shows:
 
 - the energy per month and year, compared with the best possible roof at that spot,
 - how long the system takes to pay for itself, with your own prices,
@@ -86,4 +86,4 @@ Weather forecast: [Open-Meteo](https://open-meteo.com/), [CC BY 4.0](https://cre
 
 Solar radiation and PV reference data: [PVGIS](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en) © European Commission, Joint Research Centre.
 
-Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Building outlines: [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://www.openmaptiles.org/), data from OpenStreetMap ([ODbL](https://opendatacommons.org/licenses/odbl/)).

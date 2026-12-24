@@ -264,6 +264,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .tools .quiet {
@@ -278,7 +279,7 @@ button {
 .roof {
   display: grid;
   gap: 1rem;
-  margin-top: 1rem;
+  margin-block: 1rem;
   padding: 1rem;
   border-radius: 10px;
   background: var(--cell-deep);
