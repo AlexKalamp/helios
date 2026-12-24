@@ -14,8 +14,10 @@ export interface Settings {
   tempCoeffPct: number;
   costPerKwp: number;
   pricePerKwh: number;
-  selfConsumptionPct: number;
   exportPricePerKwh: number;
+  annualUseKwh: number;
+  batteryKwh: number;
+  batteryCostPerKwh: number;
 }
 
 const STORAGE_KEY = 'helios.system';
@@ -41,8 +43,10 @@ export function settingsFromDefaults(defaults: Defaults): Settings {
     tempCoeffPct: toPercent(defaults.temp_coeff),
     costPerKwp: costs.cost_per_kwp,
     pricePerKwh: costs.price_per_kwh,
-    selfConsumptionPct: toPercent(costs.self_consumption),
     exportPricePerKwh: costs.export_price_per_kwh,
+    annualUseKwh: costs.annual_use_kwh,
+    batteryKwh: costs.battery_kwh,
+    batteryCostPerKwh: costs.battery_cost_per_kwh,
   };
 }
 
@@ -62,8 +66,10 @@ export function toPlanRequest(settings: Settings): PlanRequest {
     costs: {
       cost_per_kwp: settings.costPerKwp,
       price_per_kwh: settings.pricePerKwh,
-      self_consumption: toShare(settings.selfConsumptionPct),
       export_price_per_kwh: settings.exportPricePerKwh,
+      annual_use_kwh: settings.annualUseKwh,
+      battery_kwh: settings.batteryKwh,
+      battery_cost_per_kwh: settings.batteryCostPerKwh,
     },
   };
 }
@@ -78,35 +84,30 @@ export function saveSettings(storage: Storage, settings: Settings): boolean {
   }
 }
 
-/** Returns null when nothing usable is saved. */
-export function loadSettings(storage: Storage): Settings | null {
+/**
+ * Returns null when nothing usable is saved. Fields added since it was saved start at their
+ * standard values, and fields that no longer exist are dropped.
+ */
+export function loadSettings(storage: Storage, standard: Settings): Settings | null {
+  let saved: Record<string, unknown>;
   try {
-    const saved: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null');
-    return isSettings(saved) ? saved : null;
+    const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? 'null');
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    saved = parsed as Record<string, unknown>;
   } catch {
     return null;
   }
+  // Without these it is not a system someone described.
+  if (!['latitude', 'longitude', 'tilt', 'azimuth'].every((key) => key in saved)) return null;
+  const entries = Object.entries(standard).map(([key, value]) => [key, saved[key] ?? value]);
+  const settings: unknown = Object.fromEntries(entries);
+  return isSettings(settings, standard) ? settings : null;
 }
 
-function isSettings(value: unknown): value is Settings {
-  if (typeof value !== 'object' || value === null) return false;
-  const saved = value as Record<string, unknown>;
-  const numbers = [
-    'latitude',
-    'longitude',
-    'tilt',
-    'azimuth',
-    'kwp',
-    'panelArea',
-    'systemLossPct',
-    'tempCoeffPct',
-    'costPerKwp',
-    'pricePerKwh',
-    'selfConsumptionPct',
-    'exportPricePerKwh',
-  ];
+function isSettings(value: unknown, standard: Settings): value is Settings {
+  const { sizeMode, ...numbers } = value as Record<string, unknown>;
   return (
-    (saved.sizeMode === 'kwp' || saved.sizeMode === 'area') &&
-    numbers.every((key) => Number.isFinite(saved[key]))
+    (sizeMode === 'kwp' || sizeMode === 'area') &&
+    Object.keys(standard).every((key) => key === 'sizeMode' || Number.isFinite(numbers[key]))
   );
 }

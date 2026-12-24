@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { assumptionValue, directionName, paybackText, roundSensibly } from '../src/format';
+import {
+  assumptionValue,
+  batteryText,
+  directionName,
+  euros,
+  paybackText,
+  roundSensibly,
+} from '../src/format';
 
 describe('roundSensibly', () => {
   it('drops digits the model cannot back up', () => {
@@ -27,6 +34,36 @@ describe('paybackText', () => {
     expect(paybackText(1.1)).toBe('about 1 year');
     expect(paybackText(0.2)).toBe('less than a year');
   });
+});
+
+describe('batteryText', () => {
+  const without = { used_share: 0.2, covered_share: 0.38 };
+  const battery = {
+    capacity_kwh: 5,
+    used_share: 0.39,
+    covered_share: 0.76,
+    cost: 2500,
+    extra_savings: 214,
+    payback_years: 11.7,
+  };
+
+  it('compares the payback with how long a battery lasts', () => {
+    expect(batteryText(battery, without, 15)).toBe(
+      'With a 5 kWh battery you would use 39% of your solar energy yourself instead of 20%. It costs about €2,500 and saves about €215 more a year, so it pays for itself in about 11½ years, and should last about 15.',
+    );
+    expect(batteryText({ ...battery, payback_years: 18 }, without, 15)).toContain(
+      'longer than the 15 years it should last',
+    );
+  });
+
+  it('says when a battery never pays', () => {
+    const useless = { ...battery, extra_savings: -20, payback_years: null };
+    expect(batteryText(useless, without, 15)).toContain('never pays for itself');
+  });
+});
+
+it('writes a loss with a minus sign before the currency', () => {
+  expect(euros(-20)).toBe('−€20');
 });
 
 describe('assumptionValue', () => {

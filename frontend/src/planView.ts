@@ -3,12 +3,12 @@
 import type { Plan, RoofComparison } from './api';
 import { drawHeatmap } from './dial';
 import { SHARE_STEPS } from './dialGeometry';
-import { about, paybackText, percent, roofText } from './format';
+import { about, batteryText, euros, paybackText, percent, roofText } from './format';
 import { byId } from './dom';
 import { fillAssumptions, fillTable } from './tables';
 import { drawMonthlyChart, MONTHS } from './monthlyChart';
 
-export function showPlan(plan: Plan): void {
+export function showPlan(plan: Plan, batteryKwh: number): void {
   byId('headline').textContent = `This roof would make about ${about(plan.annual_kwh)} kWh a year.`;
   const spread = plan.pvgis
     ? ` The weather typically moves that up or down by about ${about(plan.pvgis.year_to_year_sd_kwh)} kWh from year to year.`
@@ -26,16 +26,43 @@ export function showPlan(plan: Plan): void {
     }),
   );
   showPayback(plan);
+  showBatteries(plan, batteryKwh);
   showPvgisCheck(plan);
   showAssumptions(plan);
 }
 
-function showPayback({ economics }: Plan): void {
+function showPayback({ economics, household }: Plan): void {
   const cost = `€${about(economics.installed_cost)}`;
   byId('payback').textContent =
     economics.payback_years === null
       ? `The system costs about ${cost}. At these prices it saves nothing, so it never pays for itself.`
       : `The system costs about ${cost} and saves about €${about(economics.annual_savings)} a year, so it pays for itself in ${paybackText(economics.payback_years)}.`;
+  byId('own-use').textContent =
+    `Your home would use about ${percent(household.used_share)} of the output itself and sell the rest.`;
+}
+
+function showBatteries(plan: Plan, chosen: number): void {
+  const life = plan.assumptions.find(({ key }) => key === 'battery_life')?.value ?? Infinity;
+  const battery = plan.batteries.find(({ capacity_kwh }) => capacity_kwh === chosen);
+  byId('battery').textContent = battery
+    ? batteryText(battery, plan.household, life)
+    : 'Enter a battery size in the form to see what it would change.';
+  fillTable(
+    byId<HTMLTableElement>('battery-table'),
+    ['Battery', 'Solar used at home', 'Your use covered', 'Extra a year', 'Pays off in'],
+    [
+      ['None', percent(plan.household.used_share), percent(plan.household.covered_share), '', ''],
+      ...plan.batteries.map((item) => [
+        `${item.capacity_kwh} kWh`,
+        percent(item.used_share),
+        percent(item.covered_share),
+        euros(item.extra_savings),
+        item.payback_years === null
+          ? 'never'
+          : paybackText(item.payback_years).replace('about ', ''),
+      ]),
+    ],
+  );
 }
 
 function showPvgisCheck({ pvgis }: Plan): void {

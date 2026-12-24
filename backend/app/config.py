@@ -53,6 +53,21 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "faiman_u1": Assumption(
         "Panel heat loss, wind part", 6.84, "W·s/(m³·°C)", "Faiman 2008, via pvlib"
     ),
+    "battery_efficiency": Assumption(
+        "Share of the stored energy that a battery gives back",
+        0.85,
+        "fraction",
+        "NREL Annual Technology Baseline",
+    ),
+    "battery_hours": Assumption(
+        "Time a battery needs to charge or empty at full power",
+        2.0,
+        "hours",
+        "Helios default for home batteries",
+    ),
+    "battery_life": Assumption(
+        "Years a battery is expected to last", 15.0, "years", "NREL Annual Technology Baseline"
+    ),
     "kwp_per_m2": Assumption(
         "Peak power per square metre of panel, used when you enter an area",
         0.20,
@@ -65,8 +80,10 @@ ASSUMPTIONS: dict[str, Assumption] = {
 EXAMPLE_COSTS = {
     "cost_per_kwp": 1200.0,  # €/kWp installed
     "price_per_kwh": 0.20,  # €/kWh bought from the grid
-    "self_consumption": 0.40,  # share of the output used at home
     "export_price_per_kwh": 0.05,  # €/kWh sold to the grid
+    "annual_use_kwh": 4000.0,  # kWh a household uses in a year
+    "battery_kwh": 5.0,  # usable capacity
+    "battery_cost_per_kwh": 500.0,  # €/kWh installed
 }
 
 
@@ -74,6 +91,10 @@ EXAMPLE_COSTS = {
 # a pitched roof, or in spaced rows on a flat one, with room left at the edges. A rough guess
 # by Helios; the user sees it and moves it.
 ROOF_COVERAGE = 0.35
+
+
+# Compared with the size the user enters.
+BATTERY_SIZES_KWH = (2.5, 5.0, 10.0, 15.0)
 
 
 @dataclass(frozen=True)
@@ -130,6 +151,8 @@ BEST_HOURS_MIN_SHARE = 0.10
 CACHE_DIR = Path(__file__).parent.parent / ".cache"
 # PVGIS answers kept in the repository: the listed cities and the validation study.
 BUNDLED_DATA_DIR = Path(__file__).parent.parent / "data" / "pvgis"
+# Hourly electricity use of a household, as shares of a year (analysis/study_household.py).
+HOUSEHOLD_PROFILE = Path(__file__).parent.parent / "data" / "household_profile.csv.gz"
 # PVGIS data only changes with a new PVGIS version.
 PVGIS_CACHE_MAX_AGE_S = 180 * 24 * 3600
 

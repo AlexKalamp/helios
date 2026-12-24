@@ -1,5 +1,7 @@
 /** Text shown to the user: rounding, compass names, durations. */
 
+import type { Battery, Household } from './api';
+
 /** Rounds to about 1 % of the value, since the model is not more exact than that. */
 export function roundSensibly(value: number): number {
   if (value === 0) return 0;
@@ -42,6 +44,22 @@ export function paybackText(years: number): string {
   const whole = Math.floor(halves / 2);
   const amount = halves % 2 ? `${whole}½` : `${whole}`;
   return `about ${amount} ${halves === 2 ? 'year' : 'years'}`;
+}
+
+export function euros(amount: number): string {
+  return `${amount < 0 ? '−' : ''}€${about(Math.abs(amount))}`;
+}
+
+export function batteryText(battery: Battery, without: Household, lifeYears: number): string {
+  const { capacity_kwh: size, extra_savings: extra, payback_years: years } = battery;
+  const use = `With a ${size} kWh battery you would use ${percent(battery.used_share)} of your solar energy yourself instead of ${percent(without.used_share)}.`;
+  if (years === null) {
+    return `${use} At these prices that saves nothing extra, so the battery never pays for itself.`;
+  }
+  const money = `${use} It costs about ${euros(battery.cost)} and saves about ${euros(extra)} more a year, so it pays for itself in ${paybackText(years)}`;
+  if (years > lifeYears)
+    return `${money}. That is longer than the ${lifeYears} years it should last.`;
+  return `${money}, and should last about ${lifeYears}.`;
 }
 
 export function assumptionValue({ value, unit }: { value: number; unit: string }): string {

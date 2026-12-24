@@ -18,8 +18,10 @@ SYSTEM = {"latitude": 35.34, "longitude": 25.13, "tilt": 30, "azimuth": 180, "kw
 COSTS = {
     "cost_per_kwp": 1000,
     "price_per_kwh": 0.2,
-    "self_consumption": 0.5,
     "export_price_per_kwh": 0.05,
+    "annual_use_kwh": 4000,
+    "battery_kwh": 7,
+    "battery_cost_per_kwh": 400,
 }
 
 
@@ -79,7 +81,9 @@ def test_plan_returns_yield_economics_and_pvgis_check(api):
     assert body["specific_yield"] == pytest.approx(1554, abs=1)
     assert sum(body["monthly_kwh"]) == pytest.approx(body["annual_kwh"])
     assert body["economics"]["installed_cost"] == 5000
-    assert body["economics"]["payback_years"] == pytest.approx(5000 / (7768.8 * 0.125), rel=1e-3)
+    used = body["household"]["used_share"]
+    savings = 7768.8 * (used * 0.2 + (1 - used) * 0.05)
+    assert body["economics"]["payback_years"] == pytest.approx(5000 / savings, rel=1e-3)
     assert body["pvgis"]["annual_kwh"] == pytest.approx(7608, abs=1)
     assert body["pvgis"]["difference"] == pytest.approx(0.021, abs=0.001)
     assert body["pvgis"]["year_to_year_sd_kwh"] == pytest.approx(152, abs=1)
@@ -88,6 +92,45 @@ def test_plan_returns_yield_economics_and_pvgis_check(api):
         "year_min": 2005,
         "year_max": 2023,
     }
+
+
+def test_plan_works_out_how_much_is_used_at_home(api):
+    body = plan(api).json()
+    household = body["household"]
+
+    # Same energy, seen from the output and from the home's use.
+    assert household["used_share"] * body["annual_kwh"] == pytest.approx(
+        household["covered_share"] * 4000
+    )
+    # Homes with twice as much solar as they use measured 0.13 to 0.29 (study_household.py).
+    assert 0.13 < household["used_share"] < 0.29
+
+
+def test_plan_compares_batteries_including_the_one_asked_for(api):
+    body = plan(api).json()
+    batteries = body["batteries"]
+
+    assert [battery["capacity_kwh"] for battery in batteries] == [2.5, 5, 7, 10, 15]
+    covered = [body["household"]["covered_share"], *(b["covered_share"] for b in batteries)]
+    assert covered == sorted(covered)
+    assert covered[-1] <= 1
+    chosen = batteries[2]
+    assert chosen["cost"] == 2800
+    assert chosen["payback_years"] == pytest.approx(2800 / chosen["extra_savings"])
+
+
+def test_a_battery_does_not_pay_when_selling_is_worth_more(api):
+    prices = {**COSTS, "price_per_kwh": 0.05, "export_price_per_kwh": 0.2}
+    batteries = plan(api, costs=prices).json()["batteries"]
+
+    assert all(b["extra_savings"] < 0 and b["payback_years"] is None for b in batteries)
+
+
+def test_an_empty_house_without_a_battery_sells_everything(api):
+    body = plan(api, costs={**COSTS, "annual_use_kwh": 0, "battery_kwh": 0}).json()
+
+    assert body["household"] == {"used_share": 0, "covered_share": 0}
+    assert [battery["capacity_kwh"] for battery in body["batteries"]] == [2.5, 5, 10, 15]
 
 
 def test_plan_still_answers_when_only_the_pvgis_check_fails(api, pvgis):
