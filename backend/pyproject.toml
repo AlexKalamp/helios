@@ -24,6 +24,8 @@ dev = [
     "pytest==9.2.0",
     "ruff==0.17.8",
 ]
+# For analysis/ and report/, not needed by the app.
+report = ["matplotlib==3.11.2", "pypandoc_binary==1.17", "typst==0.15.2"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

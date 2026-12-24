@@ -2,7 +2,15 @@
 
 import type { Forecast } from './api';
 import { byId } from './dom';
-import { bestTimeText, clock, dayInSentence, dayName, rough, timeRange } from './forecastText';
+import {
+  bestTimeText,
+  clock,
+  dayInSentence,
+  dayName,
+  likelyRange,
+  rough,
+  timeRange,
+} from './forecastText';
 import { drawHourlyCharts } from './hourlyCharts';
 import { fillAssumptions, fillTable } from './tables';
 
@@ -48,7 +56,7 @@ function showDays({ days, timezone }: Forecast): void {
   const table = byId<HTMLTableElement>('days');
   fillTable(
     table,
-    ['Day', 'Energy (kWh)', 'Best hours'],
+    ['Day', 'Energy (kWh), likely range below', 'Best hours'],
     days.map((day, index) => [
       dayName(day.date, index),
       rough(day.energy_kwh),
@@ -64,6 +72,11 @@ function showDays({ days, timezone }: Forecast): void {
     const bar = document.createElement('span');
     bar.className = 'bar';
     bar.style.setProperty('--share', `${day.energy_kwh / most}`);
-    table.tBodies[0]?.rows[index]?.cells[1]?.prepend(bar);
+    const range = document.createElement('span');
+    range.className = 'range';
+    range.textContent = likelyRange(day);
+    const cell = table.tBodies[0]?.rows[index]?.cells[1];
+    cell?.prepend(bar);
+    cell?.append(range);
   });
 }

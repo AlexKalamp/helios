@@ -129,3 +129,17 @@ PVGIS_CACHE_MAX_AGE_S = 180 * 24 * 3600
 
 # Created by `npm run build` in frontend/.
 FRONTEND_DIR = Path(__file__).parent.parent.parent / "frontend" / "dist"
+
+# A day's light as a share of a cloudless day decides how trustworthy its forecast is.
+CLEAR_FROM = 0.9
+CLOUDY_BELOW = 0.6
+# Measured at Heraklion over two years, see analysis/study_forecast.py: by days ahead and by
+# the type of day in the forecast, the factors between which 8 of 10 outcomes fell.
+FORECAST_RANGES = {
+    1: {"clear": (0.94, 1.06), "mixed": (0.63, 1.23), "cloudy": (0.37, 1.74)},
+    2: {"clear": (0.94, 1.06), "mixed": (0.63, 1.23), "cloudy": (0.37, 1.74)},
+    3: {"clear": (0.93, 1.07), "mixed": (0.60, 1.28), "cloudy": (0.38, 1.90)},
+    4: {"clear": (0.93, 1.07), "mixed": (0.60, 1.28), "cloudy": (0.38, 1.90)},
+    5: {"clear": (0.87, 1.07), "mixed": (0.52, 1.33), "cloudy": (0.44, 2.02)},
+    6: {"clear": (0.87, 1.07), "mixed": (0.52, 1.33), "cloudy": (0.44, 2.02)},
+}
