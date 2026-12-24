@@ -94,3 +94,7 @@ Solar radiation and PV reference data: [PVGIS](https://joint-research-centre.ec.
 Household electricity use: based on data from the [Agencia Estatal Boletín Oficial del Estado](https://www.boe.es) (profile P2.0TD for 2026, [BOE-A-2025-27012](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-27012)). The bursts are measured in the [Plegma dataset](https://doi.org/10.15129/3b01a6c6-2efd-424a-b8b8-5fe7fa445ded) (Athanasoulias et al. 2024), using the daily profiles of [Gkolia et al.](https://doi.org/10.5281/zenodo.22231825), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); `analysis/data/greek_homes_2023.csv.gz` is that table rounded to whole watts.
 
 Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Building outlines: [OpenFreeMap](https://openfreemap.org/), [© OpenMapTiles](https://www.openmaptiles.org/), data from OpenStreetMap ([ODbL](https://opendatacommons.org/licenses/odbl/)).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The weather, map and household data keep the terms of their sources, listed above.
