@@ -1,6 +1,13 @@
 import '@fontsource-variable/commissioner/index.css';
 import './style.css';
-import { ApiError, getDefaults, getForecast, getPlan, getRoofComparison } from './api';
+import {
+  ApiError,
+  getDefaults,
+  getForecast,
+  getPlan,
+  getRoofComparison,
+  waitForServer,
+} from './api';
 import type { PlanRequest } from './api';
 import { createRoofPicker } from './dial';
 import { byId } from './dom';
@@ -53,10 +60,28 @@ function setFields(values: Partial<Record<(typeof NUMBER_FIELDS)[number], number
   form.dispatchEvent(new Event('input'));
 }
 
+const showWaking = () => {
+  byId('progress').textContent =
+    'Waking up the server. It sleeps when nobody is using it, and takes about a minute to start.';
+};
+
 async function start(): Promise<void> {
+  await waitForServer(showWaking);
   const defaults = await getDefaults();
-  const settings = loadSettings(localStorage) ?? settingsFromDefaults(defaults);
+  const saved = loadSettings(localStorage);
+  const settings = saved ?? settingsFromDefaults(defaults);
   fillForm(settings);
+  // Someone who saved a system comes back for the answer, not for the form.
+  foldForm(saved !== null);
+
+  const cityField = form.elements.namedItem('city') as HTMLSelectElement;
+  for (const { name } of defaults.cities) cityField.add(new Option(name, name));
+  // 'input' rather than 'change': it gets here before the form's own input handler, which
+  // would set the picker back to match the old coordinates.
+  cityField.addEventListener('input', () => {
+    const city = defaults.cities.find(({ name }) => name === cityField.value);
+    if (city) setFields({ latitude: city.latitude, longitude: city.longitude });
+  });
 
   const map = createMap(byId('map'), settings, (latitude, longitude) =>
     setFields({ latitude, longitude }),
@@ -79,9 +104,15 @@ async function start(): Promise<void> {
       picker.show(now.tilt, now.azimuth);
       const text = roofText(now.tilt, now.azimuth);
       byId('roof-text').textContent = text.charAt(0).toUpperCase() + text.slice(1);
+      const size = now.sizeMode === 'kwp' ? `${now.kwp} kWp` : `${now.panelArea} m² of panels`;
+      byId('summary-text').textContent = `${size}, ${text}`;
     }
     if (field('latitude').validity.valid && field('longitude').validity.valid) {
       map.show(now.latitude, now.longitude);
+      const city = defaults.cities.find(
+        ({ latitude, longitude }) => latitude === now.latitude && longitude === now.longitude,
+      );
+      cityField.value = city?.name ?? '';
     }
   };
   syncForm();
@@ -94,6 +125,8 @@ async function start(): Promise<void> {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     // The button can be a long way from the headline, on phones and desktops alike.
+    foldForm(true);
+    byId('results').focus({ preventScroll: true });
     byId('results').scrollIntoView();
     void calculate();
   });
@@ -104,6 +137,11 @@ async function start(): Promise<void> {
       : 'This browser does not allow saving.';
   });
   byId('locate').addEventListener('click', locate);
+  byId('edit').addEventListener('click', () => {
+    foldForm(false);
+    form.scrollIntoView();
+    (form.elements.namedItem('city') as HTMLSelectElement).focus({ preventScroll: true });
+  });
 
   createTabs((tab) => {
     openTab = tab;
@@ -115,6 +153,11 @@ async function start(): Promise<void> {
       void calculate();
     }
   });
+}
+
+/** Folds the form into one line. Only has an effect on narrow screens (see style.css). */
+function foldForm(folded: boolean): void {
+  form.classList.toggle('folded', folded);
 }
 
 let openTab: Tab = tabFromAddress();
@@ -164,10 +207,13 @@ async function calculate(): Promise<void> {
   showPanels();
   byId('error').hidden = true;
   byId('stale').hidden = true;
-  byId('progress').textContent =
-    tab === 'plan'
-      ? 'Fetching weather data for this spot. The first time takes a few seconds.'
-      : 'Fetching the latest forecast for this spot.';
+  const showFetching = () => {
+    byId('progress').textContent =
+      tab === 'plan'
+        ? 'Fetching weather data for this spot. The first time takes a few seconds.'
+        : 'Fetching the latest forecast for this spot.';
+  };
+  showFetching();
   byId('results').setAttribute('aria-busy', 'true');
   // The panel has to be visible before its charts are drawn, or they get no size.
   const reveal = () => {
@@ -175,6 +221,11 @@ async function calculate(): Promise<void> {
     showPanels();
   };
   try {
+    await waitForServer(() => {
+      if (!outdated()) showWaking();
+    });
+    if (outdated()) return;
+    showFetching();
     if (tab === 'plan') await calculatePlan(settings, outdated, reveal);
     else await calculateForecast(settings, outdated, reveal);
   } catch (error) {
@@ -259,4 +310,11 @@ function showError(error: unknown): void {
 start().catch((error: unknown) => {
   byId('progress').textContent = '';
   showError(error);
+  byId('retry').hidden = false;
 });
+byId('retry').addEventListener('click', () => location.reload());
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // The app works without it, so a failure is not worth telling the user about.
+  navigator.serviceWorker.register('/sw.js').catch(console.error);
+}

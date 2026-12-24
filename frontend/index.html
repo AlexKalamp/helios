@@ -8,16 +8,29 @@
       name="description"
       content="Find out how much electricity solar panels would make on your roof, the best direction and tilt, and when they pay for themselves."
     />
+    <meta name="theme-color" content="#12306b" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
   </head>
   <body>
     <main class="layout">
       <form id="setup" class="setup" aria-label="Your system">
         <p class="wordmark">Helios</p>
+        <div class="summary">
+          <p id="summary-text"></p>
+          <button type="button" id="edit" class="quiet">Change</button>
+        </div>
         <h1>What would solar panels make on your roof?</h1>
 
         <fieldset>
           <legend>Where is it?</legend>
+          <label class="field">
+            City
+            <select name="city">
+              <option value="">Somewhere else</option>
+            </select>
+          </label>
           <div id="map" class="map"></div>
           <div class="row">
             <label class="field">
@@ -123,7 +136,7 @@
         <p id="save-status" class="hint" role="status"></p>
       </form>
 
-      <section id="results" class="results" aria-label="Results">
+      <section id="results" class="results" aria-label="Results" tabindex="-1">
         <div class="tabs" role="tablist" aria-label="What do you want to know?">
           <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan">
             Should I install?
@@ -134,6 +147,7 @@
         </div>
         <p id="progress" class="progress" role="status"></p>
         <p id="error" class="error" role="alert" hidden></p>
+        <button type="button" id="retry" class="retry" hidden>Try again</button>
         <p id="stale" class="stale" hidden>
           You changed the inputs. Calculate again to update these results.
         </p>

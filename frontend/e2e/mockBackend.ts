@@ -9,6 +9,7 @@ export async function mockBackend(page: Page) {
     const path = new URL(route.request().url()).pathname;
     requests.push({ path, body: route.request().postDataJSON() });
     const json = {
+      '/api/health': { status: 'ok' },
       '/api/defaults': DEFAULTS,
       '/api/plan': PLAN,
       '/api/optimize': OPTIMIZE,

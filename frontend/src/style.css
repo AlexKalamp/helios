@@ -96,6 +96,35 @@ footer :focus-visible {
   letter-spacing: -0.02em;
 }
 
+/* On phones the form folds into one line once there is an answer to look at. */
+.summary {
+  display: none;
+}
+
+.summary p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+@media (max-width: 61.99rem) {
+  .setup.folded {
+    gap: 0.5rem;
+    padding-block: 1rem;
+  }
+
+  .setup.folded > :not(.wordmark, .summary) {
+    display: none;
+  }
+
+  .setup.folded .summary {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
 fieldset {
   min-width: 0;
   margin: 0;
@@ -123,7 +152,8 @@ legend {
   font-size: 0.9375rem;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.7rem;
@@ -161,7 +191,7 @@ fieldset .hint + .row {
 
 .map {
   height: 15rem;
-  margin-bottom: 0.75rem;
+  margin-block: 0.75rem;
   border-radius: 10px;
   /* Keeps Leaflet's own layers below the rest of the page. */
   isolation: isolate;
@@ -360,6 +390,15 @@ summary {
   padding: 0.75rem 1rem;
   border-radius: 6px;
   background: var(--white);
+}
+
+.results:focus {
+  outline: none;
+}
+
+.retry {
+  background: var(--step-3);
+  color: var(--white);
 }
 
 .error {

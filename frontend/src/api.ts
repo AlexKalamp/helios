@@ -4,6 +4,7 @@ export interface Defaults {
   system_loss: number;
   temp_coeff: number;
   kwp_per_m2: number;
+  cities: { name: string; latitude: number; longitude: number }[];
   example_costs: PlanRequest['costs'];
 }
 
@@ -96,7 +97,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
       body: body ? JSON.stringify(body) : null,
     });
   } catch {
-    throw new ApiError('Could not reach the Helios server. Check your connection and try again.');
+    throw unreachable();
   }
   if (response.ok) return (await response.json()) as T;
   const problem = (await response.json().catch(() => ({}))) as { code?: string };
@@ -106,6 +107,55 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
         ? 'Some of the numbers are out of range. Check the form and try again.'
         : 'Something went wrong on the server. Try again in a minute.'),
   );
+}
+
+function unreachable(): ApiError {
+  return new ApiError(
+    navigator.onLine
+      ? 'Could not reach the Helios server. Check your connection and try again.'
+      : 'You are offline. Helios needs a connection to fetch weather data.',
+  );
+}
+
+const SLOW_AFTER_MS = 2_500;
+const ASK_AGAIN_AFTER_MS = 2_000;
+const GIVE_UP_AFTER_MS = 120_000;
+
+/**
+ * Resolves once the server answers. The free host puts it to sleep when idle, and meanwhile
+ * either lets requests hang or answers them with a page of its own.
+ */
+export async function waitForServer(onWaking: () => void): Promise<void> {
+  const deadline = Date.now() + GIVE_UP_AFTER_MS;
+  let told = false;
+  const tell = () => {
+    if (!told) onWaking();
+    told = true;
+  };
+  const slow = setTimeout(tell, SLOW_AFTER_MS);
+  try {
+    while (Date.now() < deadline) {
+      if (await isAwake()) return;
+      tell();
+      await new Promise((resolve) => setTimeout(resolve, ASK_AGAIN_AFTER_MS));
+    }
+  } finally {
+    clearTimeout(slow);
+  }
+  throw new ApiError('The server did not start. Try again in a few minutes.');
+}
+
+async function isAwake(): Promise<boolean> {
+  let response: Response;
+  try {
+    response = await fetch('/api/health', { cache: 'no-store' });
+  } catch {
+    throw unreachable();
+  }
+  if (!response.ok) return false;
+  // The host's own page is HTML, which fails to parse.
+  const body = (await response.json().catch(() => null)) as { status?: string } | null;
+  return body?.status === 'ok';
 }
 
 export const getDefaults = () => call<Defaults>('/api/defaults');

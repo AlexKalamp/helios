@@ -70,6 +70,33 @@ EXAMPLE_COSTS = {
 }
 
 
+@dataclass(frozen=True)
+class City:
+    name: str
+    latitude: float
+    longitude: float
+
+
+# Offered in the form. Their PVGIS data is stored in the image (see app/precache.py),
+# so the coordinates have as many decimals as PVGIS_COORD_DECIMALS.
+CITIES = (
+    City("Heraklion", 35.34, 25.13),
+    City("Alexandroupoli", 40.85, 25.87),
+    City("Athens", 37.98, 23.73),
+    City("Chania", 35.51, 24.02),
+    City("Corfu", 39.62, 19.91),
+    City("Ioannina", 39.66, 20.85),
+    City("Kalamata", 37.04, 22.11),
+    City("Larissa", 39.64, 22.42),
+    City("Mytilene", 39.11, 26.55),
+    City("Patras", 38.24, 21.74),
+    City("Rethymno", 35.36, 24.48),
+    City("Rhodes", 36.44, 28.22),
+    City("Thessaloniki", 40.64, 22.94),
+    City("Volos", 39.37, 22.94),
+)
+
+
 def default(key: str) -> float:
     return ASSUMPTIONS[key].value
 
