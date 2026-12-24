@@ -11,7 +11,7 @@ import {
 import type { PlanRequest } from './api';
 import { createRoofPicker } from './dial';
 import { byId } from './dom';
-import { roofText } from './format';
+import { capital, roofsText } from './format';
 import { showForecast } from './forecastView';
 import { createRoofOnMap } from './roofOnMap';
 import { clearRoofComparison, showPlan, showRoofComparison } from './planView';
@@ -19,10 +19,12 @@ import {
   loadSettings,
   saveSettings,
   settingsFromDefaults,
+  sidesOf,
   toPlanRequest,
   type Settings,
 } from './settings';
-import { createTabs, TABS, tabFromAddress, type Tab } from './tabs';
+import { fromLinkPart, linkPartOf, sendLink, toLinkPart } from './link';
+import { createTabs, setAddress, TABS, tabFromAddress, type Tab } from './tabs';
 import { getWeather, type WeatherRequest } from './weather';
 
 const form = byId<HTMLFormElement>('setup');
@@ -34,6 +36,10 @@ const NUMBER_FIELDS = [
   'azimuth',
   'kwp',
   'panelArea',
+  'secondTilt',
+  'secondAzimuth',
+  'secondKwp',
+  'secondPanelArea',
   'systemLossPct',
   'tempCoeffPct',
   'costPerKwp',
@@ -48,23 +54,60 @@ const NUMBER_FIELDS = [
 function readForm(): Settings {
   const numbers = Object.fromEntries(
     NUMBER_FIELDS.map((name) => [name, field(name).valueAsNumber]),
-  ) as Omit<Settings, 'sizeMode'>;
-  return { ...numbers, sizeMode: new FormData(form).get('sizeMode') === 'area' ? 'area' : 'kwp' };
+  ) as Omit<Settings, 'sizeMode' | 'twoSides'>;
+  return {
+    ...numbers,
+    sizeMode: new FormData(form).get('sizeMode') === 'area' ? 'area' : 'kwp',
+    twoSides: field('twoSides').checked,
+  };
 }
 
 function fillForm(settings: Settings): void {
-  for (const name of NUMBER_FIELDS) field(name).value = `${settings[name]}`;
-  checkSizeMode(settings.sizeMode);
+  writeFields(settings);
+  showUsedFields();
 }
 
-function checkSizeMode(mode: Settings['sizeMode']): void {
-  form.querySelector<HTMLInputElement>(`[name=sizeMode][value=${mode}]`)!.checked = true;
-}
-
-function setFields({ sizeMode, ...numbers }: Partial<Settings>): void {
+function writeFields({ sizeMode, twoSides, ...numbers }: Partial<Settings>): void {
   for (const [name, value] of Object.entries(numbers)) field(name).value = `${value}`;
-  if (sizeMode) checkSizeMode(sizeMode);
+  if (sizeMode) {
+    form.querySelector<HTMLInputElement>(`[name=sizeMode][value=${sizeMode}]`)!.checked = true;
+  }
+  if (twoSides !== undefined) field('twoSides').checked = twoSides;
+}
+
+function setFields(values: Partial<Settings>): void {
+  writeFields(values);
   form.dispatchEvent(new Event('input'));
+}
+
+/** Hides the fields that do not count with the chosen size mode and number of sides. */
+function showUsedFields(): void {
+  const { sizeMode, twoSides } = readForm();
+  for (const element of form.querySelectorAll<HTMLElement>('[data-size], [data-second]')) {
+    const { size, second } = element.dataset;
+    const used = (!size || size === sizeMode) && (second === undefined || twoSides);
+    element.hidden = !used;
+    // A disabled field is skipped by the browser's validation.
+    for (const input of element.querySelectorAll('input')) input.disabled = !used;
+  }
+  for (const label of form.querySelectorAll<HTMLElement>('[data-two]')) {
+    label.dataset.one ??= label.textContent;
+    label.textContent = (twoSides ? label.dataset.two : label.dataset.one) ?? '';
+  }
+}
+
+/** Starts the second side as the back of the first: the other half of a pitched roof. */
+function startSecondSide(): void {
+  const { twoSides, tilt, azimuth, kwp, panelArea } = readForm();
+  if (!twoSides) return;
+  const values = {
+    secondTilt: tilt,
+    secondAzimuth: (azimuth + 180) % 360,
+    secondKwp: kwp,
+    secondPanelArea: panelArea,
+  };
+  const known = Object.entries(values).filter(([, value]) => Number.isFinite(value));
+  writeFields(Object.fromEntries(known));
 }
 
 const showWaking = () => {
@@ -81,10 +124,11 @@ async function start(): Promise<void> {
   weatherRequest = defaults.forecast_request;
   const standard = settingsFromDefaults(defaults);
   const saved = loadSettings(localStorage, standard);
-  const settings = saved ?? standard;
+  const shared = openSharedSystem(standard, saved);
+  const settings = shared ?? saved ?? standard;
   fillForm(settings);
-  // Someone who saved a system comes back for the answer, not for the form.
-  foldForm(saved !== null);
+  // Someone who saved a system, or was sent one, comes for the answer, not for the form.
+  foldForm(settings !== standard);
 
   const cityField = form.elements.namedItem('city') as HTMLSelectElement;
   for (const { name } of defaults.cities) cityField.add(new Option(name, name));
@@ -96,25 +140,32 @@ async function start(): Promise<void> {
   });
 
   const roof = createRoofOnMap(settings, defaults.roof_coverage, setFields);
-  const picker = createRoofPicker(byId('picker'), (tilt, azimuth) => setFields({ tilt, azimuth }));
+  const picker = createRoofPicker(byId('picker'), (index, { tilt, azimuth }) =>
+    setFields(index ? { secondTilt: tilt, secondAzimuth: azimuth } : { tilt, azimuth }),
+  );
+  // Before the form's own input handler, like the city above.
+  field('twoSides').addEventListener('input', startSecondSide);
 
   const syncForm = () => {
+    showUsedFields();
     const now = readForm();
-    for (const element of form.querySelectorAll<HTMLElement>('[data-size]')) {
-      const active = element.dataset.size === now.sizeMode;
-      element.hidden = !active;
-      // A disabled field is skipped by the browser's validation.
-      const input = element.querySelector('input');
-      if (input) input.disabled = !active;
-    }
-    byId('area-text').textContent = `Room for about ${Number(
-      ((now.panelArea || 0) * defaults.kwp_per_m2).toFixed(1),
-    )} kWp.`;
-    if (field('tilt').validity.valid && field('azimuth').validity.valid) {
-      picker.show(now.tilt, now.azimuth);
-      const text = roofText(now.tilt, now.azimuth);
-      byId('roof-text').textContent = text.charAt(0).toUpperCase() + text.slice(1);
-      const size = now.sizeMode === 'kwp' ? `${now.kwp} kWp` : `${now.panelArea} m² of panels`;
+    const total = (first: number, second: number) =>
+      Number(((first || 0) + (now.twoSides ? second || 0 : 0)).toFixed(2));
+    const kwp = total(now.kwp, now.secondKwp);
+    const area = total(now.panelArea, now.secondPanelArea);
+    byId('area-text').textContent =
+      `Room for about ${Number((area * defaults.kwp_per_m2).toFixed(1))} kWp.`;
+    // A disabled field counts as valid.
+    if (
+      ['tilt', 'azimuth', 'secondTilt', 'secondAzimuth'].every((name) =>
+        field(name).checkValidity(),
+      )
+    ) {
+      const sides = sidesOf(now);
+      picker.show(sides);
+      const text = roofsText(sides);
+      byId('roof-text').textContent = capital(text);
+      const size = now.sizeMode === 'kwp' ? `${kwp} kWp` : `${area} m² of panels`;
       byId('summary-text').textContent = `${size}, ${text}`;
     }
     if (field('latitude').validity.valid && field('longitude').validity.valid) {
@@ -130,6 +181,7 @@ async function start(): Promise<void> {
   form.addEventListener('input', () => {
     syncForm();
     byId('save-status').textContent = '';
+    byId('link').hidden = true;
     showIfStale();
   });
   form.addEventListener('submit', (event) => {
@@ -142,9 +194,25 @@ async function start(): Promise<void> {
   });
   byId('save').addEventListener('click', () => {
     if (!form.reportValidity()) return;
-    byId('save-status').textContent = saveSettings(localStorage, readForm())
-      ? 'Saved in this browser. It will be here next time.'
-      : 'This browser does not allow saving.';
+    byId('save-status').textContent = save();
+    byId('shared').hidden = true;
+  });
+  byId('shared-save').addEventListener('click', () => {
+    if (!form.checkValidity()) {
+      // The form can be folded away, and a browser cannot point at a field it does not show.
+      foldForm(false);
+      form.reportValidity();
+      return;
+    }
+    byId('shared-text').textContent = save();
+    byId('shared-save').hidden = true;
+  });
+  byId('share').addEventListener('click', () => {
+    if (form.reportValidity()) void share();
+  });
+  // A link opened while Helios is already open only changes the part after the '#'.
+  window.addEventListener('hashchange', () => {
+    if (linkPartOf(location.hash) !== null) location.reload();
   });
   byId('locate').addEventListener('click', () => locate(roof.zoomIn));
   byId('edit').addEventListener('click', () => {
@@ -172,6 +240,43 @@ async function start(): Promise<void> {
       void calculate();
     }
   });
+}
+
+/** The system in the address, if it has a usable one. The saved system stays as it is. */
+function openSharedSystem(standard: Settings, saved: Settings | null): Settings | null {
+  const part = linkPartOf(location.hash);
+  if (part === null) return null;
+  const shared = fromLinkPart(part, standard);
+  if (shared) fillForm(shared);
+  const works = shared !== null && form.checkValidity();
+  byId('shared').hidden = false;
+  byId('shared-save').hidden = !works;
+  byId('shared-text').textContent = works
+    ? `This system comes from a link. ${saved ? 'Your own saved one is still here; saving this one replaces it.' : 'Save it to find it here next time.'}`
+    : `This link is damaged or incomplete. Here is ${saved ? 'your saved system' : 'an example'} instead.`;
+  if (!works) setAddress(openTab, null);
+  return works ? shared : null;
+}
+
+function save(): string {
+  if (!saveSettings(localStorage, readForm())) return 'This browser does not allow saving.';
+  // Otherwise the link would win again after a reload.
+  setAddress(openTab, null);
+  return 'Saved in this browser. It will be here next time.';
+}
+
+async function share(): Promise<void> {
+  const url = `${location.origin}${location.pathname}#${openTab}?${toLinkPart(readForm())}`;
+  const result = await sendLink(url);
+  const contents = 'The link contains the exact place of the roof and the prices you entered.';
+  byId('save-status').textContent = result === 'copied' ? `Link copied. ${contents}` : contents;
+  byId('link').hidden = result !== 'failed';
+  if (result === 'failed') {
+    const text = byId<HTMLInputElement>('link-text');
+    text.value = url;
+    text.focus();
+    text.select();
+  }
 }
 
 /** An installed app can stay open for days, and "today" must not mean yesterday. */
@@ -285,7 +390,7 @@ async function calculatePlan(
   // Finished even if the other tab is opened meanwhile, because the plan stays valid.
   try {
     const comparison = await getRoofComparison(request);
-    if (isCurrentPlan(request)) showRoofComparison(comparison, settings);
+    if (isCurrentPlan(request)) showRoofComparison(comparison, sidesOf(settings));
   } catch (error) {
     if (isCurrentPlan(request)) clearRoofComparison(messageOf(error));
   }

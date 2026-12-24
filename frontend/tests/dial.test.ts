@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orientationAt, positionOf, shareStep } from '../src/dialGeometry';
+import { markersFor, orientationAt, positionOf, shareStep } from '../src/dialGeometry';
 
 describe('dial geometry', () => {
   it('puts south at the bottom, east on the right and flat in the centre', () => {
@@ -18,6 +18,27 @@ describe('dial geometry', () => {
   it('never goes steeper than vertical or past 355 degrees', () => {
     expect(orientationAt(0, 5).tilt).toBe(90);
     expect(orientationAt(-0.001, -0.5).azimuth).toBe(0);
+  });
+});
+
+describe('markersFor', () => {
+  const best = positionOf(30, 180);
+  const texts = (...yours: [number, number][]) =>
+    markersFor(
+      best,
+      yours.map(([tilt, azimuth]) => positionOf(tilt, azimuth)),
+    ).map(({ text }) => text);
+
+  it('labels one or two sides', () => {
+    expect(texts([30, 90])).toEqual(['Best', 'Yours']);
+    expect(texts([30, 90], [30, 270])).toEqual(['Best', 'Side 1', 'Side 2']);
+  });
+
+  it('joins labels that would cover each other', () => {
+    expect(texts([30, 185])).toEqual(['Yours, near the best']);
+    expect(texts([30, 180], [30, 0])).toEqual(['Side 1, near the best', 'Side 2']);
+    expect(texts([30, 90], [30, 95])).toEqual(['Best', 'Both sides']);
+    expect(texts([30, 180], [30, 185])).toEqual(['Both sides, near the best']);
   });
 });
 

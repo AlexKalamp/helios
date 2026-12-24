@@ -4,6 +4,7 @@ import type { Plan, RoofComparison } from './api';
 import { drawHeatmap } from './dial';
 import { SHARE_STEPS } from './dialGeometry';
 import { about, batteryText, euros, paybackText, percent, roofText } from './format';
+import type { Side } from './settings';
 import { byId } from './dom';
 import { fillAssumptions, fillTable } from './tables';
 import { drawMonthlyChart, MONTHS } from './monthlyChart';
@@ -84,16 +85,18 @@ function showAssumptions({ assumptions, weather_source: source }: Plan): void {
   fillAssumptions(byId('assumptions'), assumptions);
 }
 
-export function showRoofComparison(
-  comparison: RoofComparison,
-  yours: { tilt: number; azimuth: number },
-): void {
+export function showRoofComparison(comparison: RoofComparison, yours: Side[]): void {
   const { best } = comparison;
   const share = comparison.yours.share_of_best;
   byId('roof-verdict').textContent =
-    share > 0.995
-      ? `Yes. It makes as much as the best possible roof here, which is ${roofText(best.tilt, best.azimuth)}.`
-      : `It makes ${percent(share)} of the best possible roof here, which is ${roofText(best.tilt, best.azimuth)}.`;
+    (yours.length > 1
+      ? share > 0.995
+        ? 'Yes. Your two sides together make as much as'
+        : `Your two sides together make ${percent(share)} of`
+      : share > 0.995
+        ? 'Yes. It makes as much as'
+        : `It makes ${percent(share)} of`) +
+    ` the best possible roof here, which is ${roofText(best.tilt, best.azimuth)}.`;
 
   const readout = byId('heatmap-readout');
   const describe = (tilt: number, azimuth: number, specificYield: number) =>

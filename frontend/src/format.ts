@@ -19,6 +19,8 @@ export function percent(share: number, digits = 0): string {
   return `${(share * 100).toFixed(digits)}%`;
 }
 
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 const DIRECTIONS = [
   'north',
   'north-east',
@@ -36,6 +38,17 @@ export function directionName(azimuth: number): string {
 
 export function roofText(tilt: number, azimuth: number): string {
   return tilt === 0 ? 'flat' : `facing ${directionName(azimuth)}, tilted ${tilt}°`;
+}
+
+/** One or two roof sides in words. */
+export function roofsText(sides: { tilt: number; azimuth: number }[]): string {
+  const texts = [...new Set(sides.map(({ tilt, azimuth }) => roofText(tilt, azimuth)))];
+  const [first, second] = sides;
+  if (texts.length > 1 && first && second && first.tilt === second.tilt) {
+    const names = `${directionName(first.azimuth)} and ${directionName(second.azimuth)}`;
+    return `facing ${names}, tilted ${first.tilt}°`;
+  }
+  return texts.join(', and ');
 }
 
 export function paybackText(years: number): string {

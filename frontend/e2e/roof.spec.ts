@@ -64,6 +64,28 @@ test('the side and the covered share can be changed', async ({ page }) => {
   await expect(page.getByLabel('Flat roof')).toBeChecked();
 });
 
+test('both sides of a pitched roof can be chosen', async ({ page }) => {
+  await openAtHouse(page);
+  await clickMap(page, 0, 0);
+
+  await page.getByLabel('East and west (105° and 285°)').check();
+  await expect(page.getByLabel('Direction of side 1 (°)')).toHaveValue('105');
+  await expect(page.getByLabel('Direction of side 2 (°)')).toHaveValue('285');
+  // As much on each side as there was on one.
+  await expect(page.getByLabel('Panels on side 1 (m²)')).toHaveValue('38.6');
+  await expect(page.getByLabel('Panels on side 2 (m²)')).toHaveValue('38.6');
+  await expect(roofCard(page)).toContainText('70%');
+
+  await page.getByLabel('Covered with panels').fill('50');
+  await expect(page.getByLabel('Panels on side 1 (m²)')).toHaveValue('27.6');
+  await expect(page.getByLabel('Panels on side 2 (m²)')).toHaveValue('27.6');
+
+  await page.getByLabel('West (285°)').check();
+  await expect(page.getByLabel('Panels on a second roof side')).not.toBeChecked();
+  await expect(page.getByLabel('Direction (°)')).toHaveValue('285');
+  await expect(roofCard(page)).toContainText('25%');
+});
+
 test('moving elsewhere removes the outline', async ({ page }) => {
   await openAtHouse(page);
   await clickMap(page, 0, 0);

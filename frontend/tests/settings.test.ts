@@ -3,6 +3,7 @@ import {
   loadSettings,
   saveSettings,
   settingsFromDefaults,
+  sidesOf,
   toPlanRequest,
   type Settings,
 } from '../src/settings';
@@ -58,6 +59,20 @@ describe('settings', () => {
     });
   });
 
+  it('sends a second roof side only when there is one', () => {
+    expect(toPlanRequest(SETTINGS).system.second).toBeNull();
+    const two = { ...SETTINGS, twoSides: true, secondTilt: 20, secondAzimuth: 270, secondKwp: 2 };
+
+    expect(toPlanRequest(two).system.second).toEqual({
+      tilt: 20,
+      azimuth: 270,
+      kwp: 2,
+      panel_area_m2: null,
+    });
+    expect(sidesOf(SETTINGS)).toHaveLength(1);
+    expect(sidesOf(two)[1]).toEqual({ tilt: 20, azimuth: 270 });
+  });
+
   it('comes back after saving', () => {
     const storage = fakeStorage();
     saveSettings(storage, { ...SETTINGS, tilt: 12 });
@@ -70,6 +85,16 @@ describe('settings', () => {
     const old: Record<string, unknown> = { ...SETTINGS, tilt: 12, selfConsumptionPct: 40 };
     for (const key of ['annualUseKwh', 'batteryKwh', 'batteryCostPerKwh']) delete old[key];
     storage.setItem('helios.system', JSON.stringify(old));
+
+    expect(loadSettings(storage, SETTINGS)).toEqual({ ...SETTINGS, tilt: 12 });
+  });
+
+  it('keeps a system saved before second roof sides were added', () => {
+    const storage = fakeStorage();
+    const old = Object.entries({ ...SETTINGS, tilt: 12 }).filter(
+      ([key]) => key !== 'twoSides' && !key.startsWith('second'),
+    );
+    storage.setItem('helios.system', JSON.stringify(Object.fromEntries(old)));
 
     expect(loadSettings(storage, SETTINGS)).toEqual({ ...SETTINGS, tilt: 12 });
   });

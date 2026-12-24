@@ -12,14 +12,18 @@ export interface Defaults {
   forecast_request: WeatherRequest;
 }
 
+interface SideRequest {
+  tilt: number;
+  azimuth: number;
+  kwp: number | null;
+  panel_area_m2: number | null;
+}
+
 export interface PlanRequest {
-  system: {
+  system: SideRequest & {
     latitude: number;
     longitude: number;
-    tilt: number;
-    azimuth: number;
-    kwp: number | null;
-    panel_area_m2: number | null;
+    second: SideRequest | null;
     system_loss: number;
     temp_coeff: number;
   };
