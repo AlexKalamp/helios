@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 import pandas as pd
+
 from sites import SITES, STUDY_END, STUDY_START, Site
 
 HERE = Path(__file__).parent
@@ -52,8 +53,8 @@ SOURCES = {
 }
 CHUNK_DAYS = 28
 PAUSE_S = 1
-BUSY_WAIT_S = 60
-ATTEMPTS = 30
+# Asking again too soon keeps the archive's limit in force, so the waits get longer.
+BUSY_WAITS_S = (60, 300, 600, 900)
 
 
 def main(names: list[str]) -> None:
@@ -92,7 +93,7 @@ def download(http: httpx.Client, site: Site, kind: str) -> pd.DataFrame:
 def fetch(http: httpx.Client, url: str, params: dict, raw: Path) -> dict:
     if raw.exists():
         return json.loads(raw.read_text())
-    for _ in range(ATTEMPTS):
+    for wait in BUSY_WAITS_S:
         began = time.monotonic()
         try:
             response = http.get(url, params=params)
@@ -108,8 +109,8 @@ def fetch(http: httpx.Client, url: str, params: dict, raw: Path) -> dict:
             problem = f"{response.status_code} {response.text[:100]}"
             if response.status_code not in (429, 500, 502, 503, 504):
                 raise SystemExit(f"{raw.name}: {problem}")
-        print(f"{raw.name}: {problem}, waiting {BUSY_WAIT_S} s", flush=True)
-        time.sleep(BUSY_WAIT_S)
+        print(f"{raw.name}: {problem}, waiting {wait} s", flush=True)
+        time.sleep(wait)
     raise SystemExit(f"{raw.name}: gave up, run again later to continue")
 
 

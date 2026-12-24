@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { bestTimeText, dayName, localHour, rough, timeRange } from '../src/forecastText';
+import {
+  bestTimeText,
+  dayName,
+  likelyRange,
+  localHour,
+  rough,
+  timeRange,
+} from '../src/forecastText';
 
 const day = (date: string, start?: string, end?: string) => ({
   date,
   energy_kwh: 10,
+  low_kwh: 8.4,
+  high_kwh: 12.3,
   best_hours: start && end ? { start, end } : null,
 });
 
@@ -14,6 +23,16 @@ describe('rough', () => {
     expect(rough(7.43)).toBe('7.4');
     expect(rough(0)).toBe('0');
     expect(rough(1234)).toBe('1,200');
+  });
+});
+
+describe('likelyRange', () => {
+  it('rounds both ends like the forecast itself', () => {
+    expect(likelyRange(day('2026-12-22'))).toBe('8.4–12');
+  });
+
+  it('does not show a range from a number to itself', () => {
+    expect(likelyRange({ ...day('2026-12-22'), low_kwh: 0, high_kwh: 0 })).toBe('about 0');
   });
 });
 

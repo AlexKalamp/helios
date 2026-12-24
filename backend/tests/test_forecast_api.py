@@ -53,6 +53,28 @@ def test_hours_add_up_to_the_daily_energy(make_api):
     assert 5 < body["days"][0]["energy_kwh"] < 30
 
 
+def test_every_day_has_a_likely_range(make_api):
+    days = forecast(make_api()).json()["days"]
+
+    for day in days:
+        assert 0 <= day["low_kwh"] < day["energy_kwh"] < day["high_kwh"]
+
+
+def test_cloudier_days_get_a_wider_range(make_api):
+    api = make_api()
+    dark = json.loads(json.dumps(FORECAST))
+    for name in ("shortwave_radiation", "direct_normal_irradiance", "diffuse_radiation"):
+        dark["hourly"][name] = [0.3 * value for value in dark["hourly"][name]]
+
+    sunny = forecast(api).json()["days"][1]
+    cloudy = forecast(make_api(httpx.Response(200, json=dark)), latitude=35.4).json()["days"][1]
+
+    def width(day):
+        return (day["high_kwh"] - day["low_kwh"]) / day["energy_kwh"]
+
+    assert width(cloudy) > 2 * width(sunny)
+
+
 def test_hours_carry_the_weather(make_api):
     hour = forecast(make_api()).json()["hours"][12]
 

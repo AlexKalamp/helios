@@ -13,6 +13,9 @@ test('shows the week, the best hours and where the forecast comes from', async (
   const days = panel.getByRole('table', { name: 'Energy and best hours for each day' });
   await expect(days.getByRole('row')).toHaveCount(8);
   await expect(days).toContainText('Tomorrow');
+  await expect(days.locator('.range')).toHaveCount(7);
+  await expect(days.locator('.range').first()).toHaveText(/^\d+–\d+$/);
+  await expect(panel).toContainText('8 of 10');
   await expect(panel).toContainText('21 December');
   await expect(panel.getByRole('link', { name: 'Weather data by Open-Meteo.com' })).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Assumptions' })).toBeVisible();

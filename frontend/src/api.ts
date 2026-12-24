@@ -67,6 +67,8 @@ export interface BestHours {
 export interface ForecastDay {
   date: string; // local to the roof
   energy_kwh: number;
+  low_kwh: number;
+  high_kwh: number;
   best_hours: BestHours | null;
 }
 
