@@ -149,6 +149,15 @@ def test_gives_up_after_three_attempts(make_client):
     assert len(server.requests) == 3
 
 
+def test_maintenance_redirect_counts_as_an_outage(make_client):
+    # During maintenance PVGIS sends every request to a notice page.
+    moved = httpx.Response(302, headers={"location": "https://example.org/unavailable"})
+    client, _ = make_client(*[moved] * 3)
+
+    with pytest.raises(SourceUnavailableError):
+        client.tmy(35.34, 25.13)
+
+
 def test_failures_are_not_cached(make_client):
     client, server = make_client(httpx.Response(400, json=SEA), httpx.Response(200, json=TMY))
 

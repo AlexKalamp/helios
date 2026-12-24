@@ -3,8 +3,8 @@ from pathlib import Path
 
 import httpx
 
-from app import precache
-from app.config import CITIES
+from app import bundle, precache
+from app.config import BUNDLED_DATA_DIR, CITIES
 from app.sources.cache import JsonCache
 from app.sources.pvgis import PvgisClient
 
@@ -47,3 +47,26 @@ def test_city_coordinates_match_the_cache_rounding():
     for city in CITIES:
         assert round(city.latitude, 2) == city.latitude
         assert round(city.longitude, 2) == city.longitude
+
+
+def test_bundled_data_covers_every_city_without_the_network(tmp_path, capsys):
+    bundle.unpack(BUNDLED_DATA_DIR, tmp_path)
+    offline = make_client(tmp_path, lambda request: httpx.Response(503))
+
+    assert precache.main(offline) == 0
+    assert capsys.readouterr().out.count("ready") == len(CITIES)
+
+
+def test_unpacking_keeps_newer_files(tmp_path):
+    source, cache = tmp_path / "source", tmp_path / "cache"
+    source.mkdir()
+    (source / "tmy-1.json").write_text('"old"')
+    (source / "tmy-2.json").write_text('"old"')
+    bundle.pack(source, tmp_path / "packed")
+    cache.mkdir()
+    (cache / "tmy-1.json").write_text('"new"')
+
+    bundle.unpack(tmp_path / "packed", cache)
+
+    assert (cache / "tmy-1.json").read_text() == '"new"'
+    assert (cache / "tmy-2.json").read_text() == '"old"'

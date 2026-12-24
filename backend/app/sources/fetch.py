@@ -42,7 +42,8 @@ def get_with_retries(
         except httpx.TransportError as error:
             problem = type(error).__name__
         else:
-            if response.status_code not in RETRY_STATUSES:
+            # The APIs never redirect; PVGIS does so to a notice page during maintenance.
+            if response.status_code not in RETRY_STATUSES and not response.is_redirect:
                 return response
             problem = f"HTTP {response.status_code}"
         if delay is not None:
