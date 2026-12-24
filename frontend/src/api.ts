@@ -26,8 +26,10 @@ export interface PlanRequest {
   costs: {
     cost_per_kwp: number;
     price_per_kwh: number;
-    self_consumption: number;
     export_price_per_kwh: number;
+    annual_use_kwh: number;
+    battery_kwh: number;
+    battery_cost_per_kwh: number;
   };
 }
 
@@ -39,12 +41,26 @@ export interface Assumption {
   source: string;
 }
 
+export interface Household {
+  used_share: number;
+  covered_share: number;
+}
+
+export interface Battery extends Household {
+  capacity_kwh: number;
+  cost: number;
+  extra_savings: number;
+  payback_years: number | null;
+}
+
 export interface Plan {
   kwp: number;
   annual_kwh: number;
   monthly_kwh: number[];
   specific_yield: number;
   economics: { installed_cost: number; annual_savings: number; payback_years: number | null };
+  household: Household;
+  batteries: Battery[];
   pvgis: {
     annual_kwh: number;
     monthly_kwh: number[];

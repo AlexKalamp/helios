@@ -6,7 +6,6 @@ from typing import Annotated, Self
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from app.config import EXAMPLE_COSTS, default
-from app.model.economics import CostInputs
 from app.model.system import PVSystem, kwp_from_area
 
 
@@ -41,11 +40,15 @@ class SystemIn(BaseModel):
 class CostsIn(BaseModel):
     cost_per_kwp: float = Field(default=EXAMPLE_COSTS["cost_per_kwp"], ge=0, le=100_000)
     price_per_kwh: float = Field(default=EXAMPLE_COSTS["price_per_kwh"], ge=0, le=100)
-    self_consumption: float = Field(default=EXAMPLE_COSTS["self_consumption"], ge=0, le=1)
     export_price_per_kwh: float = Field(default=EXAMPLE_COSTS["export_price_per_kwh"], ge=0, le=100)
 
-    def to_model(self) -> CostInputs:
-        return CostInputs(**self.model_dump())
+    annual_use_kwh: float = Field(default=EXAMPLE_COSTS["annual_use_kwh"], ge=0, le=1_000_000)
+    battery_kwh: float = Field(
+        default=EXAMPLE_COSTS["battery_kwh"], ge=0, le=1000, description="Usable capacity"
+    )
+    battery_cost_per_kwh: float = Field(
+        default=EXAMPLE_COSTS["battery_cost_per_kwh"], ge=0, le=100_000
+    )
 
 
 class PlanRequest(BaseModel):
@@ -88,6 +91,20 @@ class EconomicsOut(BaseModel):
     payback_years: float | None
 
 
+class HouseholdOut(BaseModel):
+    used_share: float  # of the solar output, used at home; the rest is sold
+    covered_share: float  # of the home's use, covered by solar
+
+
+class BatteryOut(HouseholdOut):
+    """The same with a battery, and what the battery itself changes."""
+
+    capacity_kwh: float
+    cost: float
+    extra_savings: float  # per year; below zero when storing is worth less than selling
+    payback_years: float | None
+
+
 class PvgisCheckOut(BaseModel):
     annual_kwh: float
     monthly_kwh: list[float]
@@ -107,6 +124,8 @@ class PlanResponse(BaseModel):
     monthly_kwh: list[float]
     specific_yield: float
     economics: EconomicsOut
+    household: HouseholdOut  # without a battery
+    batteries: list[BatteryOut]  # by size, including the one asked for
     pvgis: PvgisCheckOut | None  # None when PVGIS could not answer
     weather_source: WeatherSourceOut
     assumptions: list[AssumptionOut]

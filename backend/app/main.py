@@ -60,7 +60,7 @@ def create_app(
 
     @app.post("/api/plan")
     def plan(request: PlanRequest) -> PlanResponse:
-        return make_plan(pvgis, request.system.to_model(), request.costs.to_model())
+        return make_plan(pvgis, request.system.to_model(), request.costs)
 
     @app.post("/api/optimize")
     def optimize(request: SystemRequest) -> OptimizeResponse:

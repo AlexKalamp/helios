@@ -6,29 +6,89 @@
   "example_costs": {
     "cost_per_kwp": 1200.0,
     "price_per_kwh": 0.2,
-    "self_consumption": 0.4,
-    "export_price_per_kwh": 0.05
+    "export_price_per_kwh": 0.05,
+    "annual_use_kwh": 4000.0,
+    "battery_kwh": 5.0,
+    "battery_cost_per_kwh": 500.0
   },
   "forecast_request": {
     "url": "https://api.open-meteo.com/v1/forecast",
-    "params": { "hourly": "cloud_cover" },
+    "params": {
+      "hourly": "cloud_cover"
+    },
     "coord_decimals": 2,
     "max_age_s": 3600
   },
   "cities": [
-    { "name": "Heraklion", "latitude": 35.34, "longitude": 25.13 },
-    { "name": "Alexandroupoli", "latitude": 40.85, "longitude": 25.87 },
-    { "name": "Athens", "latitude": 37.98, "longitude": 23.73 },
-    { "name": "Chania", "latitude": 35.51, "longitude": 24.02 },
-    { "name": "Corfu", "latitude": 39.62, "longitude": 19.91 },
-    { "name": "Ioannina", "latitude": 39.66, "longitude": 20.85 },
-    { "name": "Kalamata", "latitude": 37.04, "longitude": 22.11 },
-    { "name": "Larissa", "latitude": 39.64, "longitude": 22.42 },
-    { "name": "Mytilene", "latitude": 39.11, "longitude": 26.55 },
-    { "name": "Patras", "latitude": 38.24, "longitude": 21.74 },
-    { "name": "Rethymno", "latitude": 35.36, "longitude": 24.48 },
-    { "name": "Rhodes", "latitude": 36.44, "longitude": 28.22 },
-    { "name": "Thessaloniki", "latitude": 40.64, "longitude": 22.94 },
-    { "name": "Volos", "latitude": 39.37, "longitude": 22.94 }
+    {
+      "name": "Heraklion",
+      "latitude": 35.34,
+      "longitude": 25.13
+    },
+    {
+      "name": "Alexandroupoli",
+      "latitude": 40.85,
+      "longitude": 25.87
+    },
+    {
+      "name": "Athens",
+      "latitude": 37.98,
+      "longitude": 23.73
+    },
+    {
+      "name": "Chania",
+      "latitude": 35.51,
+      "longitude": 24.02
+    },
+    {
+      "name": "Corfu",
+      "latitude": 39.62,
+      "longitude": 19.91
+    },
+    {
+      "name": "Ioannina",
+      "latitude": 39.66,
+      "longitude": 20.85
+    },
+    {
+      "name": "Kalamata",
+      "latitude": 37.04,
+      "longitude": 22.11
+    },
+    {
+      "name": "Larissa",
+      "latitude": 39.64,
+      "longitude": 22.42
+    },
+    {
+      "name": "Mytilene",
+      "latitude": 39.11,
+      "longitude": 26.55
+    },
+    {
+      "name": "Patras",
+      "latitude": 38.24,
+      "longitude": 21.74
+    },
+    {
+      "name": "Rethymno",
+      "latitude": 35.36,
+      "longitude": 24.48
+    },
+    {
+      "name": "Rhodes",
+      "latitude": 36.44,
+      "longitude": 28.22
+    },
+    {
+      "name": "Thessaloniki",
+      "latitude": 40.64,
+      "longitude": 22.94
+    },
+    {
+      "name": "Volos",
+      "latitude": 39.37,
+      "longitude": 22.94
+    }
   ]
 }
