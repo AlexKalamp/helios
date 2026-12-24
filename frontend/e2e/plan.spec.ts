@@ -36,11 +36,11 @@ test('calculates again with the numbers the user typed', async ({ page }) => {
 test('picks the location from the map', async ({ page }) => {
   await mockBackend(page);
   await page.goto('/');
-  const before = await page.getByLabel('Latitude').inputValue();
+  await expect(page.getByLabel('Latitude')).toHaveValue('35.34');
 
   await page.locator('#map').click({ position: { x: 60, y: 60 } });
 
-  await expect(page.getByLabel('Latitude')).not.toHaveValue(before);
+  await expect(page.getByLabel('Latitude')).not.toHaveValue('35.34');
 });
 
 test('remembers a saved system', async ({ page }) => {

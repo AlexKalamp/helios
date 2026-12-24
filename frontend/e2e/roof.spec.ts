@@ -146,7 +146,7 @@ test('a roof can be drawn, corrected and used', async ({ page }) => {
 test('a drawing whose sides cross is not accepted, and can be cancelled', async ({ page }) => {
   await mockBackend(page);
   await page.goto('/');
-  const latitude = await page.getByLabel('Latitude').inputValue();
+  await expect(page.getByLabel('Latitude')).toHaveValue('35.34');
   await page.getByRole('button', { name: 'Draw the roof' }).click();
   for (const [x, y] of [
     [-40, -30],
@@ -162,7 +162,7 @@ test('a drawing whose sides cross is not accepted, and can be cancelled', async 
 
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('#map .corner')).toHaveCount(0);
-  await expect(page.getByLabel('Latitude')).toHaveValue(latitude);
+  await expect(page.getByLabel('Latitude')).toHaveValue('35.34');
 });
 
 for (const [device, viewport] of [
