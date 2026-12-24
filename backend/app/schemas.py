@@ -145,6 +145,8 @@ class BestHoursOut(BaseModel):
 class ForecastDayOut(BaseModel):
     date: date  # local date at the system
     energy_kwh: float
+    low_kwh: float  # 8 of 10 past days like this one ended between low and high
+    high_kwh: float
     best_hours: BestHoursOut | None
 
 

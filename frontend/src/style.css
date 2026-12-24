@@ -602,6 +602,13 @@ summary {
   vertical-align: -0.1em;
 }
 
+.range {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 .key {
   margin: 0;
 }
