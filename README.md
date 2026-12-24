@@ -25,7 +25,7 @@ The studies in [analysis/](analysis) test the model against other sources:
 - **Forecast:** for tomorrow, off by 10% of an average day's output at Heraklion over two years. That is 42% better than assuming tomorrow equals today.
 - **Uncertainty:** clear days are easy and cloudy days are hard, so the app shows a likely range for each day. It is meant to hold 80% of outcomes, and held 73% to 83% on data it was not fitted to.
 
-- **Use at home:** an average household profile makes solar look better than it is, because real homes use power in bursts. With bursts added, the share of solar energy a home uses itself is within 2 percentage points of the mean of 11 measured Greek homes; without them it was up to 23 points off. Those homes were measured from April to September only.
+- **Use at home:** an average household profile makes solar look better than it is, because real homes use power in bursts. With bursts added, the share of solar energy a home uses itself is within 5 percentage points of the mean of 11 measured Greek homes; without them it is up to 23 points off. Those homes were measured from April to September only.
 
 There are no measurements from real panels in it yet: the comparison is with PVGIS and with satellite data.
 

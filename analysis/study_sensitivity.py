@@ -6,24 +6,25 @@ from dataclasses import replace
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from app import bundle
 from app.config import BUNDLED_DATA_DIR, EXAMPLE_COSTS
 from app.model.economics import CostInputs, payback
+from app.model.household import household_load
 from app.model.optimize import optimize, orientation_yields
 from app.model.simulate import annual_yield, simulate
 from app.model.system import PVSystem
 from app.sources.cache import JsonCache
+from app.sources.household import load_profile
 from app.sources.pvgis import PvgisClient
 from style import BLUE, MUTED, ORANGE, WIDTH, save_figure, save_results
 
 SYSTEM = PVSystem(latitude=35.34, longitude=25.13, tilt=30, azimuth=180, kwp=5)
-COSTS = CostInputs(
-    cost_per_kwp=EXAMPLE_COSTS["cost_per_kwp"],
-    price_per_kwh=EXAMPLE_COSTS["price_per_kwh"],
-    self_consumption=0.40,  # an example; the app works it out, see study_household.py
-    export_price_per_kwh=EXAMPLE_COSTS["export_price_per_kwh"],
-)
+COSTS = {
+    name: EXAMPLE_COSTS[name] for name in ("cost_per_kwp", "price_per_kwh", "export_price_per_kwh")
+}
+ANNUAL_USE = EXAMPLE_COSTS["annual_use_kwh"]
 
 # Label, field, low, high. The ranges are judgements about what a home owner may face.
 SYSTEM_CHANGES = [
@@ -34,7 +35,7 @@ SYSTEM_CHANGES = [
 ]
 COST_CHANGES = [
     ("Electricity price 0.15 / 0.25 €/kWh", "price_per_kwh", 0.15, 0.25),
-    ("Used at home 20 % / 60 %", "self_consumption", 0.20, 0.60),
+    ("Electricity use 2000 / 8000 kWh a year", "annual_use_kwh", 2000, 8000),
     ("Installed cost 1500 / 900 €/kWp", "cost_per_kwp", 1500, 900),
     ("Export price 0 / 0.10 €/kWh", "export_price_per_kwh", 0.0, 0.10),
 ]
@@ -47,22 +48,27 @@ def main() -> None:
             SYSTEM.latitude, SYSTEM.longitude
         )
 
-    def energy(system: PVSystem) -> float:
-        hourly = simulate(system, year.weather, year.time_offset)
-        return annual_yield(hourly["ac_kw"], system.kwp).annual_kwh
+    def outcome(system: PVSystem, **changes: float) -> tuple[float, float]:
+        """Yearly energy and payback, with the share used at home worked out for each case."""
+        costs = COSTS | {"annual_use_kwh": ANNUAL_USE} | changes
+        ac_kw = simulate(system, year.weather, year.time_offset)["ac_kw"]
+        load = household_load(
+            ac_kw.index, system.latitude, system.longitude, load_profile(),
+            costs.pop("annual_use_kwh"),
+        )  # fmt: skip
+        kwh = annual_yield(ac_kw, system.kwp).annual_kwh
+        used = float(np.minimum(ac_kw.to_numpy(), load).sum()) / kwh
+        years = payback(kwh, system.kwp, CostInputs(self_consumption=used, **costs)).payback_years
+        return kwh, years
 
-    base_kwh = energy(SYSTEM)
-    base_years = payback(base_kwh, SYSTEM.kwp, COSTS).payback_years
+    base_kwh, base_years = outcome(SYSTEM)
     rows = []
     for label, field, low, high in SYSTEM_CHANGES:
-        kwh = [energy(replace(SYSTEM, **{field: value})) for value in (low, high)]
-        years = [payback(value, SYSTEM.kwp, COSTS).payback_years for value in kwh]
+        cases = [outcome(replace(SYSTEM, **{field: value})) for value in (low, high)]
+        kwh, years = map(list, zip(*cases, strict=True))
         rows.append(_row(label, field, kwh, years, base_kwh))
     for label, field, low, high in COST_CHANGES:
-        years = [
-            payback(base_kwh, SYSTEM.kwp, replace(COSTS, **{field: value})).payback_years
-            for value in (low, high)
-        ]
+        years = [outcome(SYSTEM, **{field: value})[1] for value in (low, high)]
         rows.append(_row(label, field, [base_kwh] * 2, years, base_kwh))
 
     tilts, azimuths = list(range(0, 91, 5)), list(range(0, 361, 15))
@@ -113,8 +119,10 @@ def draw_orientation(
     save_figure(figure, "sensitivity_orientation")
 
 
-def _nearly_equal(years: list[float]) -> bool:
-    return abs(years[0] - years[1]) < 0.1
+def _overlapping(years: list[float], base: float) -> bool:
+    """Both markers on the same side of the line and too close for two labels."""
+    same_side = (years[0] >= base) == (years[1] >= base)
+    return same_side and abs(years[0] - years[1]) < 0.6
 
 
 def draw_payback(rows: list[dict], base: float) -> None:
@@ -124,10 +132,13 @@ def draw_payback(rows: list[dict], base: float) -> None:
         for value, color in zip(item["payback_years"], (ORANGE, BLUE), strict=True):
             axes.plot([base, value], [row, row], color=color, linewidth=2)
             axes.plot(value, row, "o", color=color, markersize=6)
-            if value == min(item["payback_years"]) and _nearly_equal(item["payback_years"]):
-                continue  # one label for two markers in the same place
+            if value == min(item["payback_years"]) and _overlapping(item["payback_years"], base):
+                continue  # one label for both
+            text = f"{value:.1f}"
+            if _overlapping(item["payback_years"], base):
+                text = " / ".join(f"{years:.1f}" for years in item["payback_years"])
             axes.annotate(
-                f"{value:.1f}", (value, row), xytext=(7 if value >= base else -7, 0),
+                text, (value, row), xytext=(7 if value >= base else -7, 0),
                 textcoords="offset points", va="center", fontsize=7.5,
                 ha="left" if value >= base else "right",
             )  # fmt: skip
