@@ -149,3 +149,17 @@ test.describe('installed app', () => {
     expect(stored.filter((url) => /openstreetmap|\/api\//.test(url))).toEqual([]);
   });
 });
+
+test('says why a tab is empty when the form has a mistake', async ({ page }) => {
+  await mockBackend(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'This roof would make' })).toBeVisible();
+  await page.getByLabel('Tilt (°)').fill('');
+
+  await page.getByRole('tab', { name: 'Next 7 days' }).click();
+  await expect(page.getByRole('alert')).toContainText('missing or out of range');
+
+  await page.getByRole('tab', { name: 'Should I install?' }).click();
+  await expect(page.getByRole('alert')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'This roof would make' })).toBeVisible();
+});

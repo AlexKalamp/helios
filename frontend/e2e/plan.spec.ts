@@ -123,3 +123,14 @@ test('shows a yield for each roof on the heatmap', async ({ page }) => {
 
   await expect(page.getByText(/A roof facing north, tilted \d+° makes about/)).toBeVisible();
 });
+
+test('says what still works while PVGIS is down', async ({ page }) => {
+  await mockBackend(page);
+  await page.route('**/api/plan', (route) =>
+    route.fulfill({ status: 503, json: { code: 'weather_unavailable', detail: 'HTTP 302' } }),
+  );
+  await page.goto('/');
+
+  await expect(page.getByRole('alert')).toContainText('PVGIS');
+  await expect(page.getByRole('alert')).toContainText('cities in the list');
+});

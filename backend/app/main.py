@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -68,6 +69,12 @@ def create_app(
     @app.post("/api/forecast")
     def forecast(request: ForecastRequest) -> ForecastResponse:
         return make_forecast(request.weather, request.system.to_model(), now())
+
+    @app.exception_handler(RequestValidationError)
+    def invalid_input(request: Request, error: RequestValidationError) -> JSONResponse:
+        # FastAPI's own answer repeats the input, which fails for NaN: JSON has no such number.
+        problems = [{"field": item["loc"], "problem": item["msg"]} for item in error.errors()]
+        return JSONResponse({"code": "invalid_input", "detail": problems}, status_code=422)
 
     @app.exception_handler(SourceError)
     def source_problem(request: Request, error: SourceError) -> JSONResponse:

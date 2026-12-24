@@ -174,3 +174,12 @@ def test_serves_the_built_frontend(tmp_path):
     response = TestClient(create_app(frontend_dir=tmp_path)).get("/")
 
     assert "Helios" in response.text
+
+
+def test_a_value_that_is_not_a_number_is_rejected_not_a_crash(api):
+    body = '{"system": {"latitude": NaN, "longitude": 25, "tilt": 30, "azimuth": 180, "kwp": 5}}'
+
+    response = api.post("/api/plan", content=body, headers={"Content-Type": "application/json"})
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_input"
