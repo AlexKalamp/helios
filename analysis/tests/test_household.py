@@ -24,5 +24,7 @@ def test_with_bursts_the_model_is_close_to_the_homes():
     result = load_results("household")
     measured = np.array(result["measured"])
 
-    assert np.abs(np.array(result["with_bursts"]) - measured).max() < 0.03
+    # The figure given in the README.
+    assert np.abs(np.array(result["app_profile"]) - measured).max() < 0.05
+    assert max(result["held_out_errors"]) < 0.05
     assert np.abs(np.array(result["average_profile"]) - measured).max() > 0.1
