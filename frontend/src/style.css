@@ -113,8 +113,18 @@ footer :focus-visible {
     padding-block: 1rem;
   }
 
-  .setup.folded > :not(.wordmark, .summary) {
+  .setup.folded > :not(.wordmark, .summary, h1) {
     display: none;
+  }
+
+  /* Out of sight, but still the heading of the page for screen readers. */
+  .setup.folded > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .setup.folded .summary {
@@ -325,6 +335,7 @@ button {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
@@ -336,7 +347,8 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 1rem;
-  align-items: center;
+  /* Not centred: the text next to the dial grows while dragging, and would move it. */
+  align-items: start;
 }
 
 .facing-fields {
@@ -357,18 +369,33 @@ button {
   margin-bottom: 0.6rem;
 }
 
-.switch label {
+.switch label,
+.check {
   display: flex;
   gap: 0.45rem;
   align-items: center;
   min-height: 2.75rem;
 }
 
-.switch input {
+.switch input,
+.check input {
   width: 1.15rem;
   height: 1.15rem;
   margin: 0;
   accent-color: var(--sun);
+}
+
+/* The size of the second side, under that of the first. */
+fieldset > .field ~ .field[data-second] {
+  margin-top: 0.75rem;
+}
+
+.check {
+  margin-top: 0.5rem;
+}
+
+.check + .row {
+  margin-top: 0.25rem;
 }
 
 summary {
@@ -424,6 +451,23 @@ summary {
   touch-action: none;
 }
 
+.dial-side-2 .dial-arm {
+  stroke: var(--white);
+}
+
+.dial-side-2 .dial-handle {
+  fill: var(--white);
+}
+
+.dial-number {
+  font-size: 0.15px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
 /* Tabs */
 
 .tabs {
@@ -476,6 +520,24 @@ summary {
   padding: 0.75rem 1rem;
   border-radius: 6px;
   background: var(--white);
+}
+
+.shared {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--white);
+}
+
+.shared p {
+  flex: 1 1 16rem;
+  margin: 0;
 }
 
 .results:focus {

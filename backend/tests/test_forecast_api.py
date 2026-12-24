@@ -146,3 +146,18 @@ def test_forecast_that_is_too_short_is_a_503(make_api):
     response = forecast(make_api(now=datetime(2026, 12, 26, 5, tzinfo=UTC)))
 
     assert response.status_code == 503
+
+
+def test_forecast_adds_up_two_roof_sides(make_api):
+    api = make_api()
+
+    def total(**system):
+        body = forecast(api, **system).json()
+        return body["kwp"], sum(day["energy_kwh"] for day in body["days"])
+
+    _, east = total(azimuth=90, kwp=3)
+    _, west = total(azimuth=270, kwp=2)
+    kwp, both = total(azimuth=90, kwp=3, second={"tilt": 30, "azimuth": 270, "kwp": 2})
+
+    assert kwp == 5
+    assert both == pytest.approx(east + west)
