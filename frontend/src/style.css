@@ -347,7 +347,8 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 1rem;
-  align-items: center;
+  /* Not centred: the text next to the dial grows while dragging, and would move it. */
+  align-items: start;
 }
 
 .facing-fields {

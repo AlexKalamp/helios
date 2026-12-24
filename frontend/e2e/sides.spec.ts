@@ -65,6 +65,9 @@ test('each side has its own handle on the dial', async ({ page }) => {
   await expect(page.getByLabel('Tilt of side 2 (°)')).toHaveValue('45');
   await expect(page.getByLabel('Direction of side 1 (°)')).toHaveValue('90');
 
+  // The longer description next to it must not push the dial from under the finger.
+  expect(await dial.boundingBox()).toEqual(box);
+
   // A tap moves the nearest one.
   await page.mouse.click(...at(60 / 95, 0));
   await expect(page.getByLabel('Tilt of side 1 (°)')).toHaveValue('60');
