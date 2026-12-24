@@ -70,6 +70,7 @@ def test_the_request_asks_for_what_the_parser_needs():
         changed("time", 10**30),
         {"time": HOURLY["time"][:-1]},
         {"time": [], **{name: [] for name in HOURLY if name != "time"}},
+        {"cloud_cover": [10.0]},
         {"timezone": "Not/AZone"},
         {"timezone": "../../etc/passwd"},
     ],

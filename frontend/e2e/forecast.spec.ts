@@ -127,3 +127,25 @@ test('a slow forecast does not leak into the other tab', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'This roof would make' })).toBeVisible();
   await expect(page.getByRole('alert')).toBeHidden();
 });
+
+test('an app left open fetches a new forecast when it is used again', async ({ page }) => {
+  const requests = await mockBackend(page);
+  const forecasts = () => requests.filter(({ path }) => path === '/api/forecast').length;
+  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.clock.install();
+  await page.goto('/#forecast');
+  await expect(page.getByRole('heading', { name: 'over the next 7 days' })).toBeVisible();
+  expect(forecasts()).toBe(1);
+
+  await page.clock.fastForward('10:00');
+  await comeBack();
+  await page.getByRole('tab', { name: 'Should I install?' }).click();
+  await expect(page.getByRole('heading', { name: 'This roof would make' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Next 7 days' }).click();
+  await expect(page.getByRole('heading', { name: 'over the next 7 days' })).toBeVisible();
+  expect(forecasts()).toBe(1);
+
+  await page.clock.fastForward('09:00:00');
+  await comeBack();
+  await expect.poll(forecasts).toBe(2);
+});

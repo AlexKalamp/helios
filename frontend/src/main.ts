@@ -150,16 +150,37 @@ async function start(): Promise<void> {
     (form.elements.namedItem('city') as HTMLSelectElement).focus({ preventScroll: true });
   });
 
+  document.addEventListener('visibilitychange', refreshOldForecast);
   createTabs((tab) => {
     openTab = tab;
     // Answers that still match the form are shown again without asking the server.
-    if (shownFor[tab] === questionFor(tab) || !form.checkValidity()) {
+    const answered = shownFor[tab] === questionFor(tab) && !isForecastOld();
+    if (answered || !form.checkValidity()) {
       dropRunningCalculation();
       showPanels();
+      if (shownFor[tab] === undefined) {
+        showError(
+          new ApiError(
+            'Some of the numbers are missing or out of range. Correct them and press Calculate.',
+          ),
+        );
+      }
     } else {
       void calculate();
     }
   });
+}
+
+/** An installed app can stay open for days, and "today" must not mean yesterday. */
+function isForecastOld(): boolean {
+  return openTab === 'forecast' && Date.now() - forecastFetchedAt > weatherRequest.max_age_s * 1000;
+}
+
+function refreshOldForecast(): void {
+  const busy = byId('results').hasAttribute('aria-busy');
+  if (document.hidden || busy || !navigator.onLine || !isForecastOld()) return;
+  // With other inputs in the form, the page already asks to calculate again.
+  if (shownFor.forecast === questionFor('forecast')) void calculate();
 }
 
 /** Folds the form into one line. Only has an effect on narrow screens (see style.css). */
@@ -168,6 +189,7 @@ function foldForm(folded: boolean): void {
 }
 
 let openTab: Tab = tabFromAddress();
+let forecastFetchedAt = 0;
 /** The question each tab's visible answer belongs to; missing when it has no answer. */
 const shownFor: Partial<Record<Tab, string>> = {};
 
@@ -279,6 +301,7 @@ async function calculateForecast(
   if (outdated()) return;
   const forecast = await getForecast(toPlanRequest(settings), weather);
   if (outdated()) return;
+  forecastFetchedAt = Date.parse(weather.retrieved_at);
   reveal();
   showForecast(forecast);
 }

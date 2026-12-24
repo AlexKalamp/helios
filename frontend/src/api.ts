@@ -94,7 +94,17 @@ const MESSAGES: Record<string, string> = {
   weather_unavailable: 'The weather service is not answering. Try again in a minute.',
 };
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
+/** The yearly answers come from PVGIS, which is stored on the server for the listed cities. */
+const PVGIS_MESSAGES = {
+  weather_unavailable:
+    'PVGIS, the source of the yearly solar data, is not answering. Until it is back, only the cities in the list work here. The next 7 days work everywhere.',
+};
+
+async function call<T>(
+  path: string,
+  body?: unknown,
+  messages: Record<string, string> = MESSAGES,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
@@ -108,7 +118,8 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   if (response.ok) return (await response.json()) as T;
   const problem = (await response.json().catch(() => ({}))) as { code?: string };
   throw new ApiError(
-    MESSAGES[problem.code ?? ''] ??
+    messages[problem.code ?? ''] ??
+      MESSAGES[problem.code ?? ''] ??
       (response.status === 422
         ? 'Some of the numbers are out of range. Check the form and try again.'
         : 'Something went wrong on the server. Try again in a minute.'),
@@ -165,8 +176,8 @@ async function isAwake(): Promise<boolean> {
 }
 
 export const getDefaults = () => call<Defaults>('/api/defaults');
-export const getPlan = (request: PlanRequest) => call<Plan>('/api/plan', request);
+export const getPlan = (request: PlanRequest) => call<Plan>('/api/plan', request, PVGIS_MESSAGES);
 export const getForecast = (request: PlanRequest, weather: Weather) =>
   call<Forecast>('/api/forecast', { system: request.system, weather });
 export const getRoofComparison = (request: PlanRequest) =>
-  call<RoofComparison>('/api/optimize', { system: request.system });
+  call<RoofComparison>('/api/optimize', { system: request.system }, PVGIS_MESSAGES);
