@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import CITIES, EXAMPLE_COSTS, FRONTEND_DIR, default
+from app.config import CITIES, EXAMPLE_COSTS, FRONTEND_DIR, ROOF_COVERAGE, default
 from app.forecaster import make_forecast
 from app.planner import compare_orientations, make_plan
 from app.roofs import RoofScanner
@@ -51,6 +51,7 @@ def create_app(
             system_loss=default("system_loss"),
             temp_coeff=default("temp_coeff"),
             kwp_per_m2=default("kwp_per_m2"),
+            roof_coverage=ROOF_COVERAGE,
             example_costs=CostsIn(**EXAMPLE_COSTS),
             cities=[CityOut(**asdict(city)) for city in CITIES],
             forecast_request=WeatherRequestOut(**forecast_request()),
