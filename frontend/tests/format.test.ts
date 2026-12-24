@@ -5,6 +5,7 @@ import {
   directionName,
   euros,
   paybackText,
+  roofsText,
   roundSensibly,
 } from '../src/format';
 
@@ -24,6 +25,18 @@ describe('directionName', () => {
     expect(directionName(203)).toBe('south-west');
     expect(directionName(350)).toBe('north');
     expect(directionName(360)).toBe('north');
+  });
+});
+
+describe('roofsText', () => {
+  it('describes one or two sides', () => {
+    const east = { tilt: 30, azimuth: 90 };
+    expect(roofsText([east])).toBe('facing east, tilted 30°');
+    expect(roofsText([east, { tilt: 30, azimuth: 270 }])).toBe('facing east and west, tilted 30°');
+    expect(roofsText([east, { tilt: 20, azimuth: 270 }])).toBe(
+      'facing east, tilted 30°, and facing west, tilted 20°',
+    );
+    expect(roofsText([east, { tilt: 30, azimuth: 95 }])).toBe('facing east, tilted 30°');
   });
 });
 

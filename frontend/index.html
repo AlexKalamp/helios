@@ -75,11 +75,11 @@
             <div class="facing-fields">
               <p id="roof-text" class="roof-text"></p>
               <label class="field">
-                Direction (°)
+                <span data-two="Direction of side 1 (°)">Direction (°)</span>
                 <input name="azimuth" type="number" min="0" max="360" step="any" required />
               </label>
               <label class="field">
-                Tilt (°)
+                <span data-two="Tilt of side 1 (°)">Tilt (°)</span>
                 <input name="tilt" type="number" min="0" max="90" step="any" required />
               </label>
             </div>
@@ -88,6 +88,19 @@
             Drag the marker. Its direction is where the roof faces; further out is steeper. 180° is
             south.
           </p>
+          <label class="check">
+            <input name="twoSides" type="checkbox" /> Panels on a second roof side too
+          </label>
+          <div class="row" data-second>
+            <label class="field">
+              Direction of side 2 (°)
+              <input name="secondAzimuth" type="number" min="0" max="360" step="any" required />
+            </label>
+            <label class="field">
+              Tilt of side 2 (°)
+              <input name="secondTilt" type="number" min="0" max="90" step="any" required />
+            </label>
+          </div>
         </fieldset>
 
         <fieldset>
@@ -97,12 +110,20 @@
             <label><input type="radio" name="sizeMode" value="area" /> Panel area</label>
           </div>
           <label class="field" data-size="kwp">
-            Size (kWp)
+            <span data-two="Size of side 1 (kWp)">Size (kWp)</span>
             <input name="kwp" type="number" min="0.1" max="1000" step="any" required />
           </label>
+          <label class="field" data-size="kwp" data-second>
+            Size of side 2 (kWp)
+            <input name="secondKwp" type="number" min="0.1" max="1000" step="any" required />
+          </label>
           <label class="field" data-size="area">
-            Area covered by panels (m²)
+            <span data-two="Panels on side 1 (m²)">Area covered by panels (m²)</span>
             <input name="panelArea" type="number" min="1" max="5000" step="any" required />
+          </label>
+          <label class="field" data-size="area" data-second>
+            Panels on side 2 (m²)
+            <input name="secondPanelArea" type="number" min="1" max="5000" step="any" required />
           </label>
           <p id="area-text" class="hint" data-size="area"></p>
         </fieldset>
@@ -168,8 +189,13 @@
         <div class="actions">
           <button type="submit" class="primary">Calculate</button>
           <button type="button" id="save" class="quiet">Save system</button>
+          <button type="button" id="share" class="quiet">Share</button>
         </div>
         <p id="save-status" class="hint" role="status"></p>
+        <label id="link" class="field" hidden>
+          Link to this system
+          <input id="link-text" type="text" readonly />
+        </label>
       </form>
 
       <section id="results" class="results" aria-label="Results" tabindex="-1">
@@ -180,6 +206,10 @@
           <button type="button" role="tab" id="tab-forecast" aria-controls="panel-forecast">
             Next 7 days
           </button>
+        </div>
+        <div id="shared" class="shared" hidden>
+          <p id="shared-text" role="status"></p>
+          <button type="button" id="shared-save" class="retry">Save it</button>
         </div>
         <p id="progress" class="progress" role="status"></p>
         <p id="error" class="error" role="alert" hidden></p>

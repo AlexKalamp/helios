@@ -9,15 +9,13 @@ from app.config import EXAMPLE_COSTS, default
 from app.model.system import PVSystem, kwp_from_area
 
 
-class SystemIn(BaseModel):
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
+class SideIn(BaseModel):
+    """One side of a roof with panels on it."""
+
     tilt: float = Field(ge=0, le=90, description="Degrees from horizontal")
     azimuth: float = Field(ge=0, le=360, description="Degrees clockwise from north, 180 = south")
     kwp: float | None = Field(default=None, gt=0, le=1000)
     panel_area_m2: float | None = Field(default=None, gt=0, le=5000)
-    system_loss: float = Field(default=default("system_loss"), ge=0, le=0.9)
-    temp_coeff: float = Field(default=default("temp_coeff"), ge=-0.02, le=0)
 
     @model_validator(mode="after")
     def _one_size(self) -> Self:
@@ -25,16 +23,29 @@ class SystemIn(BaseModel):
             raise ValueError("Give either kwp or panel_area_m2")
         return self
 
-    def to_model(self) -> PVSystem:
-        return PVSystem(
-            latitude=self.latitude,
-            longitude=self.longitude,
-            tilt=self.tilt,
-            azimuth=self.azimuth,
-            kwp=self.kwp if self.kwp is not None else kwp_from_area(self.panel_area_m2),
-            system_loss=self.system_loss,
-            temp_coeff=self.temp_coeff,
-        )
+
+class SystemIn(SideIn):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    system_loss: float = Field(default=default("system_loss"), ge=0, le=0.9)
+    temp_coeff: float = Field(default=default("temp_coeff"), ge=-0.02, le=0)
+    second: SideIn | None = Field(default=None, description="A second roof side, if any")
+
+    def to_model(self) -> list[PVSystem]:
+        """One system per roof side."""
+        return [
+            PVSystem(
+                latitude=self.latitude,
+                longitude=self.longitude,
+                tilt=side.tilt,
+                azimuth=side.azimuth,
+                kwp=side.kwp if side.kwp is not None else kwp_from_area(side.panel_area_m2),
+                system_loss=self.system_loss,
+                temp_coeff=self.temp_coeff,
+            )
+            for side in (self, self.second)
+            if side is not None
+        ]
 
 
 class CostsIn(BaseModel):

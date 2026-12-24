@@ -3,12 +3,15 @@
 import type { RoofComparison } from './api';
 import {
   cellPath,
+  markersFor,
   orientationAt,
   positionOf,
   RIM_TILT,
   shareStep,
+  type Marker,
   type Point,
 } from './dialGeometry';
+import type { Side } from './settings';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -35,58 +38,82 @@ function baseDial(label: string): SVGSVGElement {
 }
 
 export interface RoofPicker {
-  show(tilt: number, azimuth: number): void;
+  /** One or two roof sides. */
+  show(sides: Side[]): void;
 }
 
 /** Drag or tap to set direction and tilt together. The number fields are the keyboard route. */
 export function createRoofPicker(
   container: HTMLElement,
-  onPick: (tilt: number, azimuth: number) => void,
+  onPick: (index: number, side: Side) => void,
 ): RoofPicker {
   const svg = baseDial('Roof direction and tilt');
   svg.append(svgElement('circle', { r: 1, class: 'dial-face' }));
   for (const tilt of [30, 60]) {
     svg.append(svgElement('circle', { r: tilt / RIM_TILT, class: 'dial-ring' }));
   }
-  const arm = svgElement('line', { x1: 0, y1: 0, class: 'dial-arm' });
-  const handle = svgElement('circle', { r: 0.13, class: 'dial-handle' });
-  svg.append(arm, handle);
   container.append(svg);
 
-  const pointFrom = (event: PointerEvent): Point => {
+  const pointFrom = (event: MouseEvent): Point => {
     const box = svg.getBoundingClientRect();
     return {
       x: ((event.clientX - box.left) / box.width) * 2.4 - 1.2,
       y: ((event.clientY - box.top) / box.height) * 2.4 - 1.2,
     };
   };
-  const pick = (event: PointerEvent) => {
-    const { x, y } = pointFrom(event);
-    const roof = orientationAt(x, y);
-    onPick(roof.tilt, roof.azimuth);
-  };
+  const pick = (index: number, { x, y }: Point) => onPick(index, orientationAt(x, y));
 
-  // Only the handle blocks scrolling (touch-action in CSS), so a phone can scroll past the dial.
-  handle.addEventListener('pointerdown', (event) => {
-    handle.setPointerCapture((event as PointerEvent).pointerId);
+  // The first side is drawn last, so it lies on top.
+  const handles = [1, 0].map((index) => createHandle(svg, index, (at) => pick(index, at)));
+  handles.reverse();
+  function createHandle(parent: SVGElement, index: number, onDrag: (at: Point) => void) {
+    const group = svgElement('g', { class: `dial-side-${index + 1}` });
+    const arm = svgElement('line', { x1: 0, y1: 0, class: 'dial-arm' });
+    const circle = svgElement('circle', { r: 0.13, class: 'dial-handle' });
+    const number = svgElement('text', { class: 'dial-number' });
+    group.append(arm, circle, number);
+    parent.append(group);
+    // Only the handle blocks scrolling (touch-action in CSS), so a phone can scroll past the dial.
+    circle.addEventListener('pointerdown', (event) => {
+      circle.setPointerCapture((event as PointerEvent).pointerId);
+    });
+    circle.addEventListener('pointermove', (event) => {
+      const pointer = event as PointerEvent;
+      if (circle.hasPointerCapture(pointer.pointerId)) onDrag(pointFrom(pointer));
+    });
+    return { group, arm, circle, number };
+  }
+
+  let shown: Side[] = [];
+  svg.addEventListener('click', (event) => {
+    // A drag ends with a click on the handle.
+    if (handles.some(({ circle }) => circle === event.target)) return;
+    const at = pointFrom(event);
+    const distances = shown.map(({ tilt, azimuth }) => {
+      const { x, y } = positionOf(tilt, azimuth);
+      return Math.hypot(x - at.x, y - at.y);
+    });
+    pick(distances.indexOf(Math.min(...distances)), at);
   });
-  handle.addEventListener('pointermove', (event) => {
-    const pointer = event as PointerEvent;
-    if (handle.hasPointerCapture(pointer.pointerId)) pick(pointer);
-  });
-  svg.addEventListener('click', (event) => pick(event as PointerEvent));
 
   return {
-    show(tilt, azimuth) {
-      const { x, y } = positionOf(tilt, azimuth);
-      for (const [name, value] of [
-        ['x2', x],
-        ['y2', y],
-      ] as const) {
-        arm.setAttribute(name, `${value}`);
-      }
-      handle.setAttribute('cx', `${x}`);
-      handle.setAttribute('cy', `${y}`);
+    show(sides) {
+      shown = sides;
+      handles.forEach(({ group, arm, circle, number }, index) => {
+        const side = sides[index];
+        group.toggleAttribute('hidden', !side);
+        if (!side) return;
+        const { x, y } = positionOf(side.tilt, side.azimuth);
+        for (const [element, across, down] of [
+          [arm, 'x2', 'y2'],
+          [circle, 'cx', 'cy'],
+          [number, 'x', 'y'],
+        ] as const) {
+          element.setAttribute(across, `${x}`);
+          element.setAttribute(down, `${y}`);
+        }
+        number.textContent = sides.length > 1 ? `${index + 1}` : '';
+      });
     },
   };
 }
@@ -94,7 +121,7 @@ export function createRoofPicker(
 export function drawHeatmap(
   container: HTMLElement,
   comparison: RoofComparison,
-  yours: { tilt: number; azimuth: number },
+  yours: Side[],
   onHover: (cell: { tilt: number; azimuth: number; specificYield: number } | null) => void,
 ): void {
   const { tilts, azimuths, specific_yield: yields, best } = comparison;
@@ -120,23 +147,41 @@ export function drawHeatmap(
   });
   svg.addEventListener('pointerleave', () => onHover(null));
 
-  const bestPoint = positionOf(best.tilt, best.azimuth);
-  const yourPoint = positionOf(yours.tilt, yours.azimuth);
-  const together = Math.hypot(bestPoint.x - yourPoint.x, bestPoint.y - yourPoint.y) < 0.18;
-  addMarker(svg, bestPoint, 'marker-best', together ? 'Yours, near the best' : 'Best', 1);
-  if (!together) addMarker(svg, yourPoint, 'marker-yours', 'Yours', -1);
+  const markers = markersFor(
+    positionOf(best.tilt, best.azimuth),
+    yours.map(({ tilt, azimuth }) => positionOf(tilt, azimuth)),
+  );
+  const [one, two] = markers.filter(({ isBest }) => !isBest);
+  // Two labels above their markers would run into each other, so they go to the outsides.
+  const crowded = one && two && Math.abs(one.point.x - two.point.x) < 0.5;
+  for (const marker of markers) {
+    let place: LabelPlace = marker.isBest ? 'below' : 'above';
+    if (crowded && !marker.isBest) {
+      const other = marker === one ? two : one;
+      const isLeft =
+        marker.point.x < other.point.x || (marker.point.x === other.point.x && marker === one);
+      place = isLeft ? 'left' : 'right';
+    }
+    addMarker(svg, marker, place);
+  }
   container.replaceChildren(svg);
 }
 
-function addMarker(
-  svg: SVGElement,
-  { x, y }: Point,
-  className: string,
-  text: string,
-  side: 1 | -1, // label below (1) or above (-1), so the two labels keep apart
-): void {
-  svg.append(svgElement('circle', { cx: x, cy: y, r: 0.055, class: `marker ${className}` }));
-  const label = svgElement('text', { x, y: y + side * 0.13, class: 'marker-label' });
+const LABEL_PLACES = {
+  above: { dx: 0, dy: -0.13, anchor: 'middle' },
+  below: { dx: 0, dy: 0.13, anchor: 'middle' },
+  left: { dx: -0.1, dy: 0, anchor: 'end' },
+  right: { dx: 0.1, dy: 0, anchor: 'start' },
+} as const;
+type LabelPlace = keyof typeof LABEL_PLACES;
+
+function addMarker(svg: SVGElement, { point, text, isBest }: Marker, place: LabelPlace): void {
+  const { x, y } = point;
+  const className = `marker ${isBest ? 'marker-best' : 'marker-yours'}`;
+  svg.append(svgElement('circle', { cx: x, cy: y, r: 0.055, class: className }));
+  const { dx, dy, anchor } = LABEL_PLACES[place];
+  const label = svgElement('text', { x: x + dx, y: y + dy, class: 'marker-label' });
+  label.style.textAnchor = anchor;
   label.textContent = text;
   svg.append(label);
 }

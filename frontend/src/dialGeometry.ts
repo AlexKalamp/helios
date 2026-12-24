@@ -27,6 +27,32 @@ export function orientationAt(x: number, y: number): { tilt: number; azimuth: nu
   return { tilt: Math.min(tilt, 90), azimuth: (Math.round(degrees / 5) * 5 + 360) % 360 };
 }
 
+export interface Marker {
+  point: Point;
+  text: string;
+  isBest: boolean;
+}
+
+/** Labels for the best roof and yours. Those too close to tell apart share one marker. */
+export function markersFor(best: Point, yours: Point[]): Marker[] {
+  const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < 0.18;
+  let sides = yours.map((point, i) => ({
+    point,
+    text: yours.length > 1 ? `Side ${i + 1}` : 'Yours',
+    isBest: false,
+  }));
+  const [first, second] = yours;
+  if (first && second && near(first, second)) {
+    sides = [{ point: first, text: 'Both sides', isBest: false }];
+  }
+  const close = sides.filter(({ point }) => near(point, best));
+  const name = close.length > 1 ? 'Both sides' : close[0]?.text;
+  return [
+    { point: best, text: name ? `${name}, near the best` : 'Best', isBest: true },
+    ...sides.filter((side) => !close.includes(side)),
+  ];
+}
+
 /** SVG path of one ring segment. */
 export function cellPath(tiltFrom: number, tiltTo: number, azFrom: number, azTo: number): string {
   const at = (tilt: number, azimuth: number) => {
