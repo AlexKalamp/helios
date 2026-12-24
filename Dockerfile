@@ -12,10 +12,11 @@ ENV PYTHONUNBUFFERED=1
 WORKDIR /srv/backend
 COPY backend/pyproject.toml backend/requirements.lock ./
 COPY backend/app ./app
+COPY backend/data ./data
 RUN pip install --no-cache-dir -c requirements.lock -e .
 # PVGIS data for the cities in the form, so that they answer at once. The free host
 # clears files written while running, but not the ones that come with the image.
-RUN mkdir -p .cache && python -m app.precache
+RUN python -m app.precache
 COPY --from=frontend /build/dist /srv/frontend/dist
 RUN useradd --no-create-home helios && chown -R helios .cache
 USER helios

@@ -122,6 +122,8 @@ BEST_HOURS_COUNT = 3
 BEST_HOURS_MIN_SHARE = 0.10
 
 CACHE_DIR = Path(__file__).parent.parent / ".cache"
+# PVGIS answers kept in the repository: the listed cities and the validation study.
+BUNDLED_DATA_DIR = Path(__file__).parent.parent / "data" / "pvgis"
 # PVGIS data only changes with a new PVGIS version.
 PVGIS_CACHE_MAX_AGE_S = 180 * 24 * 3600
 
