@@ -1,5 +1,6 @@
 """Run the whole pipeline: weather in, power and energy out. Used by Plan and Forecast."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -28,6 +29,14 @@ def simulate(
     check_weather(weather)
     sun = pipeline.solar_position(weather.index, system.latitude, system.longitude, time_offset)
     return power(system, weather, sun, system.tilt, system.azimuth)
+
+
+def total_power(
+    sides: Sequence[PVSystem], weather: pd.DataFrame, time_offset: pd.Timedelta = pipeline.NO_OFFSET
+) -> pd.Series:
+    """AC power of all roof sides together, in kW. Each side is simulated on its own, as if it
+    had its own inverter of matching size."""
+    return sum(simulate(side, weather, time_offset)["ac_kw"] for side in sides)
 
 
 def power(

@@ -185,7 +185,7 @@ def household_profile(daily: float, hourly: float) -> np.ndarray:
 
 def example(client: PvgisClient, annual_use_kwh: float) -> dict:
     """The app's own answer for its example system, for one yearly electricity use."""
-    plan = make_plan(client, HERAKLION, CostsIn(annual_use_kwh=annual_use_kwh))
+    plan = make_plan(client, [HERAKLION], CostsIn(annual_use_kwh=annual_use_kwh))
     return {
         "payback_years": plan.economics.payback_years,
         "without": plan.household.model_dump(),

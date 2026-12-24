@@ -226,3 +226,58 @@ def test_a_value_that_is_not_a_number_is_rejected_not_a_crash(api):
 
     assert response.status_code == 422
     assert response.json()["code"] == "invalid_input"
+
+
+EAST = {"tilt": 20, "azimuth": 90, "kwp": 3}
+WEST = {"tilt": 35, "azimuth": 270, "kwp": 2}
+
+
+def test_two_roof_sides_make_what_each_makes_on_its_own(api):
+    both = plan(api, {**EAST, "second": WEST}).json()
+    east = plan(api, EAST).json()
+    west = plan(api, WEST).json()
+
+    assert both["kwp"] == 5
+    assert both["annual_kwh"] == pytest.approx(east["annual_kwh"] + west["annual_kwh"])
+    assert both["specific_yield"] == pytest.approx(both["annual_kwh"] / 5)
+    assert both["economics"]["installed_cost"] == 5000
+
+
+def test_splitting_a_side_in_two_changes_nothing(api):
+    half = {"tilt": 30, "azimuth": 180, "kwp": 2.5}
+    whole, halves = plan(api).json(), plan(api, {**half, "second": half}).json()
+
+    assert halves["annual_kwh"] == pytest.approx(whole["annual_kwh"])
+    assert halves["household"]["used_share"] == pytest.approx(whole["household"]["used_share"])
+
+
+def test_the_pvgis_check_covers_both_sides(api):
+    one, two = plan(api).json()["pvgis"], plan(api, {"second": WEST}).json()["pvgis"]
+
+    # The fake PVGIS gives every side the same yield per kWp, here for 5 and for 5 + 2 kWp.
+    assert two["annual_kwh"] == pytest.approx(7 / 5 * one["annual_kwh"])
+    assert two["monthly_kwh"] == pytest.approx([7 / 5 * month for month in one["monthly_kwh"]])
+    assert two["year_to_year_sd_kwh"] == pytest.approx(7 / 5 * one["year_to_year_sd_kwh"])
+
+
+def test_optimize_weighs_the_sides_by_their_size(api):
+    def yours(system):
+        body = api.post("/api/optimize", json={"system": {**SYSTEM, **system}}).json()
+        return body["yours"]["specific_yield"]
+
+    both = yours({**EAST, "second": WEST})
+
+    assert both == pytest.approx((3 * yours(EAST) + 2 * yours(WEST)) / 5)
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        {"tilt": 30, "azimuth": 90},
+        {**EAST, "panel_area_m2": 10},
+        {**EAST, "tilt": 95},
+        {**EAST, "azimuth": None},
+    ],
+)
+def test_the_second_side_is_checked_like_the_first(api, second):
+    assert plan(api, {"second": second}).status_code == 422
