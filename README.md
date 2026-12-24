@@ -6,14 +6,14 @@
 
 **Try it: [helios-inkt.onrender.com](https://helios-inkt.onrender.com)** (the free server sleeps when idle, so the first visit can take about a minute)
 
-What would solar panels make on your roof, and how much this week? Click your building on the map or draw your roof, or type in the location, direction, tilt and size. Helios shows:
+What would solar panels make on your roof, and how much this week? Click your building on the map or draw your roof, or type in the location, direction, tilt and size. Panels can be on one or two sides of the roof. Helios shows:
 
 - the energy per month and year, compared with the best possible roof at that spot,
 - how much of it your home would use itself, and how long the system takes to pay for itself with your own prices,
 - what a battery would change, and whether it is worth its cost,
 - the output for the next 7 days and the best hours to run heavy appliances.
 
-It runs in the browser and can be installed on a phone. Every result lists the assumptions behind it, and yearly totals are checked against the European Commission's PVGIS calculator.
+It runs in the browser and can be installed on a phone. A system can be shared as a link; its details stay in the part of the address that browsers do not send to servers. Every result lists the assumptions behind it, and yearly totals are checked against the European Commission's PVGIS calculator.
 
 ![The planner: roof description on the left, yearly yield and monthly chart on the right](assets/screenshot.png)
 
