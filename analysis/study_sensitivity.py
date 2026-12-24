@@ -18,7 +18,12 @@ from app.sources.pvgis import PvgisClient
 from style import BLUE, MUTED, ORANGE, WIDTH, save_figure, save_results
 
 SYSTEM = PVSystem(latitude=35.34, longitude=25.13, tilt=30, azimuth=180, kwp=5)
-COSTS = CostInputs(**EXAMPLE_COSTS)
+COSTS = CostInputs(
+    cost_per_kwp=EXAMPLE_COSTS["cost_per_kwp"],
+    price_per_kwh=EXAMPLE_COSTS["price_per_kwh"],
+    self_consumption=0.40,  # an example; the app works it out, see study_household.py
+    export_price_per_kwh=EXAMPLE_COSTS["export_price_per_kwh"],
+)
 
 # Label, field, low, high. The ranges are judgements about what a home owner may face.
 SYSTEM_CHANGES = [

@@ -8,7 +8,7 @@ test('shows the yield, payback, best roof, cross-check and assumptions', async (
   const results = page.getByRole('region', { name: 'Results' });
   await expect(results).toContainText('7,750 kWh a year');
   await expect(results).toContainText('1,550 kWh');
-  await expect(results).toContainText('about 7 years');
+  await expect(results).toContainText('about 9½ years');
   await expect(results).toContainText('84% of the best');
   await expect(results).toContainText('2.1% above');
   await expect(results.getByRole('heading', { name: 'Assumptions' })).toBeVisible();
@@ -36,11 +36,11 @@ test('calculates again with the numbers the user typed', async ({ page }) => {
 test('picks the location from the map', async ({ page }) => {
   await mockBackend(page);
   await page.goto('/');
-  const before = await page.getByLabel('Latitude').inputValue();
+  await expect(page.getByLabel('Latitude')).toHaveValue('35.34');
 
   await page.locator('#map').click({ position: { x: 60, y: 60 } });
 
-  await expect(page.getByLabel('Latitude')).not.toHaveValue(before);
+  await expect(page.getByLabel('Latitude')).not.toHaveValue('35.34');
 });
 
 test('remembers a saved system', async ({ page }) => {
@@ -133,4 +133,25 @@ test('says what still works while PVGIS is down', async ({ page }) => {
 
   await expect(page.getByRole('alert')).toContainText('PVGIS');
   await expect(page.getByRole('alert')).toContainText('cities in the list');
+});
+
+test('shows what a battery would change', async ({ page }) => {
+  await mockBackend(page);
+  await page.goto('/');
+  const results = page.getByRole('region', { name: 'Results' });
+
+  await expect(results).toContainText('about 20% of the output itself');
+  await expect(results).toContainText('With a 5 kWh battery you would use 39%');
+  await expect(results.getByRole('row', { name: /^10 kWh/ })).toContainText('18 years');
+
+  await page.getByLabel('Battery size (kWh)').fill('0');
+  await page.getByLabel('Your use (kWh a year)').fill('6000');
+  const sent = page.waitForRequest('**/api/plan');
+  await page.getByRole('button', { name: 'Calculate' }).click();
+  expect((await sent).postDataJSON().costs).toMatchObject({
+    annual_use_kwh: 6000,
+    battery_kwh: 0,
+    battery_cost_per_kwh: 500,
+  });
+  await expect(results).toContainText('Enter a battery size');
 });

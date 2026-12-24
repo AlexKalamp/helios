@@ -120,19 +120,33 @@
               <input name="pricePerKwh" type="number" min="0" max="100" step="any" required />
             </label>
             <label class="field">
-              Used at home (%)
+              Paid for exports (€/kWh)
+              <input name="exportPricePerKwh" type="number" min="0" max="100" step="any" required />
+            </label>
+            <label class="field">
+              Your use (kWh a year)
+              <input name="annualUseKwh" type="number" min="0" max="1000000" step="any" required />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>What if you add a battery?</legend>
+          <div class="row">
+            <label class="field">
+              Battery size (kWh)
+              <input name="batteryKwh" type="number" min="0" max="1000" step="any" required />
+            </label>
+            <label class="field">
+              Battery cost (€/kWh)
               <input
-                name="selfConsumptionPct"
+                name="batteryCostPerKwh"
                 type="number"
                 min="0"
-                max="100"
+                max="100000"
                 step="any"
                 required
               />
-            </label>
-            <label class="field">
-              Paid for exports (€/kWh)
-              <input name="exportPricePerKwh" type="number" min="0" max="100" step="any" required />
             </label>
           </div>
         </fieldset>
@@ -212,9 +226,22 @@
           <section>
             <h3>Does it pay for itself?</h3>
             <p id="payback" class="lead"></p>
+            <p id="own-use"></p>
             <p class="hint">
               Uses the prices in the form. Leaves out price changes, panel ageing, maintenance, tax
               and subsidies.
+            </p>
+          </section>
+
+          <section>
+            <h3>Would a battery help?</h3>
+            <p id="battery" class="lead"></p>
+            <table id="battery-table" class="batteries"></table>
+            <p class="hint">
+              A battery stores what you do not use at once. How a home uses electricity through the
+              day is based on official averages from Spain, with ups and downs as measured in 11
+              Greek homes. Yours may differ. Batteries also lose capacity as they age, which is left
+              out here.
             </p>
           </section>
 
@@ -307,6 +334,18 @@
         >
         © European Commission, Joint Research Centre. Helios turns both into solar output with
         <a href="https://pvlib-python.readthedocs.io/">pvlib</a>.
+      </p>
+      <p>
+        Household use: based on data from the
+        <a href="https://www.boe.es/">Agencia Estatal Boletín Oficial del Estado</a> (<a
+          href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-27012"
+          >profile P2.0TD, 2026</a
+        >), adjusted with measurements from the
+        <a href="https://doi.org/10.15129/3b01a6c6-2efd-424a-b8b8-5fe7fa445ded">Plegma dataset</a>
+        as <a href="https://doi.org/10.5281/zenodo.22231825">prepared by Gkolia et al.</a> (<a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          >CC BY 4.0</a
+        >).
       </p>
       <p>
         Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.

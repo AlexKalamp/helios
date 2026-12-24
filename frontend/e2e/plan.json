@@ -1,21 +1,69 @@
 {
   "kwp": 5.0,
-  "annual_kwh": 7768.813,
+  "annual_kwh": 7768.812748228827,
   "monthly_kwh": [
-    441.266, 426.04, 628.762, 718.254, 769.711, 803.298, 873.065, 864.897, 765.315, 615.83, 489.189,
-    373.186
+    441.26625932374577, 426.0402181371843, 628.7617623620436, 718.2539951508531, 769.7114165216744,
+    803.297652983993, 873.0651512487643, 864.8968352441769, 765.3151784160151, 615.8295543256478,
+    489.18856812814283, 373.1861563865861
   ],
-  "specific_yield": 1553.763,
-  "economics": { "installed_cost": 6000.0, "annual_savings": 854.569, "payback_years": 7.021 },
+  "specific_yield": 1553.7625496457654,
+  "economics": {
+    "installed_cost": 6000.0,
+    "annual_savings": 616.5387039564094,
+    "payback_years": 9.731749136748782
+  },
+  "household": {
+    "used_share": 0.19573824550130134,
+    "covered_share": 0.3801634426931317
+  },
+  "batteries": [
+    {
+      "used_share": 0.3147586949546899,
+      "covered_share": 0.6113253380049155,
+      "capacity_kwh": 2.5,
+      "cost": 1250.0,
+      "extra_savings": 130.53848259012833,
+      "payback_years": 9.575720317853062
+    },
+    {
+      "used_share": 0.3909305330366158,
+      "covered_share": 0.7592665240890434,
+      "capacity_kwh": 5.0,
+      "cost": 2500.0,
+      "extra_savings": 213.95611656874212,
+      "payback_years": 11.684639075026272
+    },
+    {
+      "used_share": 0.4498600419730971,
+      "covered_share": 0.8737196036910033,
+      "capacity_kwh": 10.0,
+      "cost": 5000.0,
+      "extra_savings": 278.4315987313912,
+      "payback_years": 17.95773189099706
+    },
+    {
+      "used_share": 0.4694383555441435,
+      "covered_share": 0.9117446665510113,
+      "capacity_kwh": 15.0,
+      "cost": 7500.0,
+      "extra_savings": 299.81896016992164,
+      "payback_years": 25.015095762287327
+    }
+  ],
   "pvgis": {
-    "annual_kwh": 7608.4,
+    "annual_kwh": 7608.400000000001,
     "monthly_kwh": [
-      417.5, 456.8, 631.8, 707.85, 762.7, 788.35, 841.75, 837.6, 728.3, 590.95, 456.4, 388.35
+      417.5, 456.8, 631.8, 707.8499999999999, 762.6999999999999, 788.3499999999999, 841.75, 837.6,
+      728.3, 590.95, 456.4, 388.35
     ],
-    "year_to_year_sd_kwh": 151.55,
+    "year_to_year_sd_kwh": 151.54999999999998,
     "difference": 0.021083637588563464
   },
-  "weather_source": { "radiation_db": "PVGIS-SARAH3", "year_min": 2005, "year_max": 2023 },
+  "weather_source": {
+    "radiation_db": "PVGIS-SARAH3",
+    "year_min": 2005,
+    "year_max": 2023
+  },
   "assumptions": [
     {
       "key": "system_loss",
@@ -79,6 +127,27 @@
       "value": 6.84,
       "unit": "W\u00b7s/(m\u00b3\u00b7\u00b0C)",
       "source": "Faiman 2008, via pvlib"
+    },
+    {
+      "key": "battery_efficiency",
+      "label": "Share of the stored energy that a battery gives back",
+      "value": 0.85,
+      "unit": "fraction",
+      "source": "NREL Annual Technology Baseline"
+    },
+    {
+      "key": "battery_hours",
+      "label": "Time a battery needs to charge or empty at full power",
+      "value": 2.0,
+      "unit": "hours",
+      "source": "Helios default for home batteries"
+    },
+    {
+      "key": "battery_life",
+      "label": "Years a battery is expected to last",
+      "value": 15.0,
+      "unit": "years",
+      "source": "NREL Annual Technology Baseline"
     },
     {
       "key": "kwp_per_m2",

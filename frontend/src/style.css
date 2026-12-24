@@ -744,6 +744,27 @@ th:first-child {
   text-align: left;
 }
 
+.batteries {
+  width: 100%;
+  max-width: 44rem;
+  margin-top: 1rem;
+}
+
+.batteries th,
+.batteries td {
+  padding-right: 0.75rem;
+}
+
+.batteries th:last-child,
+.batteries td:last-child {
+  padding-right: 0;
+}
+
+.batteries thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
 .assumptions {
   max-width: 44rem;
   margin: 1rem 0 0;
