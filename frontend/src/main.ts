@@ -38,8 +38,10 @@ const NUMBER_FIELDS = [
   'tempCoeffPct',
   'costPerKwp',
   'pricePerKwh',
-  'selfConsumptionPct',
   'exportPricePerKwh',
+  'annualUseKwh',
+  'batteryKwh',
+  'batteryCostPerKwh',
 ] as const satisfies readonly (keyof Settings)[];
 
 // The form fields are the single source of truth; the map and the dial only write to them.
@@ -77,8 +79,9 @@ async function start(): Promise<void> {
   await waitForServer(showWaking);
   const defaults = await getDefaults();
   weatherRequest = defaults.forecast_request;
-  const saved = loadSettings(localStorage);
-  const settings = saved ?? settingsFromDefaults(defaults);
+  const standard = settingsFromDefaults(defaults);
+  const saved = loadSettings(localStorage, standard);
+  const settings = saved ?? standard;
   fillForm(settings);
   // Someone who saved a system comes back for the answer, not for the form.
   foldForm(saved !== null);
@@ -276,7 +279,7 @@ async function calculatePlan(
   const plan = await getPlan(request);
   if (outdated()) return;
   reveal();
-  showPlan(plan);
+  showPlan(plan, settings.batteryKwh);
   clearRoofComparison('Comparing every direction and tilt…');
   // Asked second on purpose: it reuses the weather data the plan just fetched.
   // Finished even if the other tab is opened meanwhile, because the plan stays valid.

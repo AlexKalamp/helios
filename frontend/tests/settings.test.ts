@@ -17,8 +17,10 @@ const DEFAULTS = {
   example_costs: {
     cost_per_kwp: 1200,
     price_per_kwh: 0.2,
-    self_consumption: 0.4,
     export_price_per_kwh: 0.05,
+    annual_use_kwh: 4000,
+    battery_kwh: 5,
+    battery_cost_per_kwh: 500,
   },
 };
 const SETTINGS: Settings = settingsFromDefaults(DEFAULTS);
@@ -35,7 +37,6 @@ describe('settings', () => {
   it('shows shares as percentages', () => {
     expect(SETTINGS.systemLossPct).toBe(14);
     expect(SETTINGS.tempCoeffPct).toBe(-0.4);
-    expect(SETTINGS.selfConsumptionPct).toBe(40);
   });
 
   it('sends fractions back to the API without rounding noise', () => {
@@ -43,7 +44,7 @@ describe('settings', () => {
 
     expect(request.system.system_loss).toBe(0.14);
     expect(request.system.temp_coeff).toBe(-0.004);
-    expect(request.costs.self_consumption).toBe(0.4);
+    expect(request.costs).toEqual(DEFAULTS.example_costs);
   });
 
   it('sends only the chosen way of giving the size', () => {
@@ -61,18 +62,30 @@ describe('settings', () => {
     const storage = fakeStorage();
     saveSettings(storage, { ...SETTINGS, tilt: 12 });
 
-    expect(loadSettings(storage)).toEqual({ ...SETTINGS, tilt: 12 });
+    expect(loadSettings(storage, SETTINGS)).toEqual({ ...SETTINGS, tilt: 12 });
+  });
+
+  it('keeps a system saved before batteries were added', () => {
+    const storage = fakeStorage();
+    const old: Record<string, unknown> = { ...SETTINGS, tilt: 12, selfConsumptionPct: 40 };
+    for (const key of ['annualUseKwh', 'batteryKwh', 'batteryCostPerKwh']) delete old[key];
+    storage.setItem('helios.system', JSON.stringify(old));
+
+    expect(loadSettings(storage, SETTINGS)).toEqual({ ...SETTINGS, tilt: 12 });
   });
 
   it('ignores damaged or outdated saved data', () => {
     const storage = fakeStorage();
-    expect(loadSettings(storage)).toBeNull();
+    expect(loadSettings(storage, SETTINGS)).toBeNull();
 
     storage.setItem('helios.system', '{"tilt": 12}');
-    expect(loadSettings(storage)).toBeNull();
+    expect(loadSettings(storage, SETTINGS)).toBeNull();
+
+    storage.setItem('helios.system', JSON.stringify({ ...SETTINGS, tilt: 'steep' }));
+    expect(loadSettings(storage, SETTINGS)).toBeNull();
 
     storage.setItem('helios.system', 'not json');
-    expect(loadSettings(storage)).toBeNull();
+    expect(loadSettings(storage, SETTINGS)).toBeNull();
   });
 
   it('survives a browser that blocks storage', () => {
@@ -85,7 +98,7 @@ describe('settings', () => {
       },
     } as unknown as Storage;
 
-    expect(loadSettings(blocked)).toBeNull();
+    expect(loadSettings(blocked, SETTINGS)).toBeNull();
     expect(saveSettings(blocked, SETTINGS)).toBe(false);
   });
 });
