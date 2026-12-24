@@ -8,26 +8,26 @@ from app.model.confidence import daily_clearness, energy_range
 from app.model.outlook import DayOutlook, daily_outlook, next_days
 from app.model.simulate import simulate
 from app.model.system import PVSystem
-from app.schemas import BestHoursOut, ForecastDayOut, ForecastHourOut, ForecastResponse
+from app.schemas import BestHoursOut, ForecastDayOut, ForecastHourOut, ForecastResponse, WeatherIn
 from app.sources.fetch import SourceUnavailableError
-from app.sources.openmeteo import OpenMeteoClient
+from app.sources.openmeteo import parse_forecast
 
 
-def make_forecast(client: OpenMeteoClient, system: PVSystem, now: datetime) -> ForecastResponse:
-    forecast = client.forecast(system.latitude, system.longitude)
+def make_forecast(sent: WeatherIn, system: PVSystem, now: datetime) -> ForecastResponse:
+    forecast = parse_forecast(sent.timezone, sent.hourly)
     try:
-        weather = next_days(forecast.weather, forecast.timezone, now, FORECAST_DAYS)
+        weather = next_days(forecast.weather, sent.timezone, now, FORECAST_DAYS)
     except ValueError as error:
         raise SourceUnavailableError(str(error)) from error
     ac_kw = simulate(system, weather, forecast.time_offset)["ac_kw"]
     clearness = daily_clearness(
-        weather, system.latitude, system.longitude, forecast.time_offset, forecast.timezone
+        weather, system.latitude, system.longitude, forecast.time_offset, sent.timezone
     )
-    days = daily_outlook(ac_kw, forecast.timezone, now, system.kwp)
+    days = daily_outlook(ac_kw, sent.timezone, now, system.kwp)
     return ForecastResponse(
         kwp=system.kwp,
-        timezone=forecast.timezone,
-        retrieved_at=forecast.retrieved_at,
+        timezone=sent.timezone,
+        retrieved_at=sent.retrieved_at,
         hours=[
             ForecastHourOut(time=time, power_kw=power, cloud_cover=cloud, temp_air=temp)
             for time, power, cloud, temp in zip(

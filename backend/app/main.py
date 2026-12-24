@@ -17,26 +17,26 @@ from app.schemas import (
     CityOut,
     CostsIn,
     DefaultsResponse,
+    ForecastRequest,
     ForecastResponse,
     OptimizeResponse,
     PlanRequest,
     PlanResponse,
     SystemRequest,
+    WeatherRequestOut,
 )
 from app.sources.fetch import NoDataHereError, SourceError, SourceUnavailableError
-from app.sources.openmeteo import OpenMeteoClient
+from app.sources.openmeteo import forecast_request
 from app.sources.pvgis import PvgisClient
 
 
 def create_app(
     pvgis: PvgisClient | None = None,
-    open_meteo: OpenMeteoClient | None = None,
     frontend_dir: Path = FRONTEND_DIR,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> FastAPI:
     app = FastAPI(title="Helios")
     pvgis = pvgis or PvgisClient()
-    open_meteo = open_meteo or OpenMeteoClient()
     roofs = RoofScanner()
 
     # Plain functions, not async: FastAPI runs them in worker threads, so a slow
@@ -53,6 +53,7 @@ def create_app(
             kwp_per_m2=default("kwp_per_m2"),
             example_costs=CostsIn(**EXAMPLE_COSTS),
             cities=[CityOut(**asdict(city)) for city in CITIES],
+            forecast_request=WeatherRequestOut(**forecast_request()),
         )
 
     @app.post("/api/plan")
@@ -64,8 +65,8 @@ def create_app(
         return compare_orientations(pvgis, roofs, request.system.to_model())
 
     @app.post("/api/forecast")
-    def forecast(request: SystemRequest) -> ForecastResponse:
-        return make_forecast(open_meteo, request.system.to_model(), now())
+    def forecast(request: ForecastRequest) -> ForecastResponse:
+        return make_forecast(request.weather, request.system.to_model(), now())
 
     @app.exception_handler(SourceError)
     def source_problem(request: Request, error: SourceError) -> JSONResponse:

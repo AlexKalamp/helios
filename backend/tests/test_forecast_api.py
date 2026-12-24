@@ -2,36 +2,39 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.sources.cache import JsonCache
-from app.sources.openmeteo import OpenMeteoClient
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FORECAST = json.loads((FIXTURES / "openmeteo_forecast_heraklion.json").read_text())
 SYSTEM = {"latitude": 35.34, "longitude": 25.13, "tilt": 30, "azimuth": 180, "kwp": 5}
 
 
+RETRIEVED = "2026-12-21T05:00:00Z"
+
+
 @pytest.fixture
-def make_api(tmp_path):
-    def make(reply=None, now=datetime(2026, 12, 21, 5, tzinfo=UTC)):
-        reply = reply or httpx.Response(200, json=FORECAST)
-        client = OpenMeteoClient(
-            cache=JsonCache(tmp_path, max_age_s=3600),
-            http=httpx.Client(transport=httpx.MockTransport(lambda request: reply)),
-            sleep=lambda seconds: None,
-            now=lambda: now,
-        )
-        return TestClient(create_app(open_meteo=client, now=lambda: now))
+def make_api():
+    def make(now=datetime(2026, 12, 21, 5, tzinfo=UTC)):
+        return TestClient(create_app(now=lambda: now))
 
     return make
 
 
-def forecast(api, **system):
-    return api.post("/api/forecast", json={"system": {**SYSTEM, **system}})
+def forecast(api, hourly=None, **system):
+    return api.post(
+        "/api/forecast",
+        json={
+            "system": {**SYSTEM, **system},
+            "weather": {
+                "retrieved_at": RETRIEVED,
+                "timezone": FORECAST["timezone"],
+                "hourly": hourly or FORECAST["hourly"],
+            },
+        },
+    )
 
 
 def test_forecast_covers_seven_local_days(make_api):
@@ -62,12 +65,12 @@ def test_every_day_has_a_likely_range(make_api):
 
 def test_cloudier_days_get_a_wider_range(make_api):
     api = make_api()
-    dark = json.loads(json.dumps(FORECAST))
+    dark = {**FORECAST["hourly"]}
     for name in ("shortwave_radiation", "direct_normal_irradiance", "diffuse_radiation"):
-        dark["hourly"][name] = [0.3 * value for value in dark["hourly"][name]]
+        dark[name] = [0.3 * value for value in dark[name]]
 
     sunny = forecast(api).json()["days"][1]
-    cloudy = forecast(make_api(httpx.Response(200, json=dark)), latitude=35.4).json()["days"][1]
+    cloudy = forecast(api, hourly=dark).json()["days"][1]
 
     def width(day):
         return (day["high_kwh"] - day["low_kwh"]) / day["energy_kwh"]
@@ -115,11 +118,27 @@ def test_forecast_uses_the_system_description(make_api):
     assert double == pytest.approx(2 * south)
 
 
-def test_outage_is_a_503(make_api):
-    response = forecast(make_api(reply=httpx.Response(503)))
+def test_incomplete_weather_is_a_503(make_api):
+    gap = {**FORECAST["hourly"], "cloud_cover": [None] * len(FORECAST["hourly"]["time"])}
+    response = forecast(make_api(), hourly=gap)
 
     assert response.status_code == 503
     assert response.json()["code"] == "weather_unavailable"
+
+
+def test_an_endless_forecast_is_refused(make_api):
+    endless = {**FORECAST["hourly"], "cloud_cover": [0] * 100_000}
+
+    assert forecast(make_api(), hourly=endless).status_code == 422
+
+
+def test_defaults_tell_the_browser_how_to_ask_for_the_weather(make_api):
+    request = make_api().get("/api/defaults").json()["forecast_request"]
+
+    assert request["url"] == "https://api.open-meteo.com/v1/forecast"
+    assert request["params"]["forecast_days"] == 9
+    assert request["coord_decimals"] == 2
+    assert request["max_age_s"] == 3600
 
 
 def test_forecast_that_is_too_short_is_a_503(make_api):

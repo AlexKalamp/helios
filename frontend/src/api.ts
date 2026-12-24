@@ -1,11 +1,14 @@
 /** Calls to the Helios backend. The browser never talks to PVGIS itself. */
 
+import type { Weather, WeatherRequest } from './weather';
+
 export interface Defaults {
   system_loss: number;
   temp_coeff: number;
   kwp_per_m2: number;
   cities: { name: string; latitude: number; longitude: number }[];
   example_costs: PlanRequest['costs'];
+  forecast_request: WeatherRequest;
 }
 
 export interface PlanRequest {
@@ -111,7 +114,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   );
 }
 
-function unreachable(): ApiError {
+export function unreachable(): ApiError {
   return new ApiError(
     navigator.onLine
       ? 'Could not reach the Helios server. Check your connection and try again.'
@@ -162,7 +165,7 @@ async function isAwake(): Promise<boolean> {
 
 export const getDefaults = () => call<Defaults>('/api/defaults');
 export const getPlan = (request: PlanRequest) => call<Plan>('/api/plan', request);
-export const getForecast = (request: PlanRequest) =>
-  call<Forecast>('/api/forecast', { system: request.system });
+export const getForecast = (request: PlanRequest, weather: Weather) =>
+  call<Forecast>('/api/forecast', { system: request.system, weather });
 export const getRoofComparison = (request: PlanRequest) =>
   call<RoofComparison>('/api/optimize', { system: request.system });
