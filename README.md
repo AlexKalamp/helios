@@ -12,6 +12,16 @@ It runs in the browser and can be installed on a phone. Every result lists the a
 
 ![The planner: roof description on the left, yearly yield and monthly chart on the right](assets/screenshot.png)
 
+## How good is it?
+
+The [technical report](report/helios-report.pdf) (PDF) describes the model and tests it:
+
+- **Yearly yield:** 1.8% above PVGIS's own calculator on average, for south-facing roofs in 14 Greek cities (from −0.4% to +3.6%). Most of the gap comes from how the two treat heat and weak light.
+- **Forecast:** for tomorrow, off by 10% of an average day's output at Heraklion over two years. That is 42% better than assuming tomorrow equals today.
+- **Uncertainty:** clear days are easy and cloudy days are hard, so the app shows a likely range for each day. It is meant to hold 80% of outcomes, and held 73% to 83% on data it was not fitted to.
+
+There are no measurements from real panels in it yet: the comparison is with PVGIS and with satellite data.
+
 ## Run it locally
 
 Needs Python 3.11+ and Node 22.12+ (or 24+).
@@ -40,9 +50,20 @@ cd frontend && npm test        # logic
 cd frontend && npm run e2e     # whole page, needs Google Chrome installed
 ```
 
+The validation code has its own tests: `cd analysis && ../backend/.venv/bin/pytest`.
+
+## Reproduce the report
+
+```sh
+cd backend && .venv/bin/pip install -e '.[dev,report]' && cd ..
+make report
+```
+
+This recalculates every result and figure from the data in the repository and typesets the PDF, without the network. `make data` downloads the weather archives again; it only fetches files missing from `analysis/data/`.
+
 ## Deploy
 
-The [Dockerfile](Dockerfile) builds one image with the page and the API, and downloads PVGIS data for the listed cities. [render.yaml](render.yaml) describes the service for [Render](https://render.com)'s free plan.
+The [Dockerfile](Dockerfile) builds one image with the page and the API, and includes PVGIS data for the listed cities. [render.yaml](render.yaml) describes the service for [Render](https://render.com)'s free plan.
 
 ```sh
 docker build -t helios .
