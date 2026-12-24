@@ -23,6 +23,7 @@ import {
   type Settings,
 } from './settings';
 import { createTabs, TABS, tabFromAddress, type Tab } from './tabs';
+import { getWeather, type WeatherRequest } from './weather';
 
 const form = byId<HTMLFormElement>('setup');
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -65,9 +66,13 @@ const showWaking = () => {
     'Waking up the server. It sleeps when nobody is using it, and takes about a minute to start.';
 };
 
+// Set before anything can be calculated.
+let weatherRequest: WeatherRequest;
+
 async function start(): Promise<void> {
   await waitForServer(showWaking);
   const defaults = await getDefaults();
+  weatherRequest = defaults.forecast_request;
   const saved = loadSettings(localStorage);
   const settings = saved ?? settingsFromDefaults(defaults);
   fillForm(settings);
@@ -268,7 +273,9 @@ async function calculateForecast(
   outdated: () => boolean,
   reveal: () => void,
 ): Promise<void> {
-  const forecast = await getForecast(toPlanRequest(settings));
+  const weather = await getWeather(weatherRequest, settings);
+  if (outdated()) return;
+  const forecast = await getForecast(toPlanRequest(settings), weather);
   if (outdated()) return;
   reveal();
   showForecast(forecast);

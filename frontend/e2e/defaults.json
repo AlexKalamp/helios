@@ -8,6 +8,12 @@
     "self_consumption": 0.4,
     "export_price_per_kwh": 0.05
   },
+  "forecast_request": {
+    "url": "https://api.open-meteo.com/v1/forecast",
+    "params": { "hourly": "cloud_cover" },
+    "coord_decimals": 2,
+    "max_age_s": 3600
+  },
   "cities": [
     { "name": "Heraklion", "latitude": 35.34, "longitude": 25.13 },
     { "name": "Alexandroupoli", "latitude": 40.85, "longitude": 25.87 },
