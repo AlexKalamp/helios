@@ -12,6 +12,7 @@ const DEFAULTS = {
   temp_coeff: -0.004,
   kwp_per_m2: 0.2,
   cities: [],
+  forecast_request: { url: '', params: {}, coord_decimals: 2, max_age_s: 3600 },
   example_costs: {
     cost_per_kwp: 1200,
     price_per_kwh: 0.2,

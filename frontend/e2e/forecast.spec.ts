@@ -30,7 +30,10 @@ test('uses the same system for both tabs', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'over the next 7 days' })).toBeVisible();
 
   const forecast = requests.find((request) => request.path === '/api/forecast');
-  expect(forecast?.body).toMatchObject({ system: { tilt: 20, azimuth: 180, kwp: 5 } });
+  expect(forecast?.body).toMatchObject({
+    system: { tilt: 20, azimuth: 180, kwp: 5 },
+    weather: { timezone: 'Europe/Athens', hourly: { cloud_cover: [10] } },
+  });
 });
 
 test('changing the prices does not make the forecast out of date', async ({ page }) => {
@@ -72,6 +75,17 @@ test('explains an outage and recovers', async ({ page }) => {
 
   await expect(page.getByRole('alert')).toBeHidden();
   await expect(page.getByRole('heading', { name: 'over the next 7 days' })).toBeVisible();
+});
+
+test('explains blocked weather, and the yearly tab still works', async ({ page }) => {
+  await mockBackend(page);
+  await page.route('https://api.open-meteo.com/**', (route) => route.abort());
+  await page.goto('/#forecast');
+  await expect(page.getByRole('alert')).toContainText('ad blocker');
+
+  await page.getByRole('tab', { name: 'Should I install?' }).click();
+  await expect(page.getByRole('heading', { name: 'This roof would make' })).toBeVisible();
+  await expect(page.getByRole('alert')).toBeHidden();
 });
 
 test('the day table fits a narrow phone, also in the evening', async ({ page }) => {
