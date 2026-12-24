@@ -1,11 +1,8 @@
 PYTHON := backend/.venv/bin/python
 
-.PHONY: report studies data
+.PHONY: studies data
 
-# Rebuild all results, figures and the PDF from the data in the repository.
-report: studies
-	$(PYTHON) report/build.py
-
+# Rebuild all results and figures from the data in the repository.
 studies:
 	$(PYTHON) analysis/study_pvcalc.py
 	$(PYTHON) analysis/study_forecast.py

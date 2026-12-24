@@ -10,19 +10,27 @@ What would solar panels make on your roof, and how much this week? Pick a place 
 - how long the system takes to pay for itself, with your own prices,
 - the output for the next 7 days and the best hours to run heavy appliances.
 
-It runs in the browser and can be installed on a phone. Every result lists the assumptions behind it, and yearly totals are checked against the European Commission's PVGIS calculator. The full design is in [SPEC.md](SPEC.md).
+It runs in the browser and can be installed on a phone. Every result lists the assumptions behind it, and yearly totals are checked against the European Commission's PVGIS calculator.
 
 ![The planner: roof description on the left, yearly yield and monthly chart on the right](assets/screenshot.png)
 
 ## How good is it?
 
-The [technical report](report/helios-report.pdf) (PDF) describes the model and tests it:
+The studies in [analysis/](analysis) test the model against other sources:
 
 - **Yearly yield:** 1.8% above PVGIS's own calculator on average, for south-facing roofs in 14 Greek cities (from −0.4% to +3.6%). Most of the gap comes from how the two treat heat and weak light.
 - **Forecast:** for tomorrow, off by 10% of an average day's output at Heraklion over two years. That is 42% better than assuming tomorrow equals today.
 - **Uncertainty:** clear days are easy and cloudy days are hard, so the app shows a likely range for each day. It is meant to hold 80% of outcomes, and held 73% to 83% on data it was not fitted to.
 
 There are no measurements from real panels in it yet: the comparison is with PVGIS and with satellite data.
+
+## What is where
+
+| Folder | Contents |
+|---|---|
+| `backend/` | API, solar model and PVGIS client (Python, FastAPI, pvlib) |
+| `frontend/` | The page, installable as an app (TypeScript, Leaflet, Chart.js) |
+| `analysis/` | Validation studies with their data and results |
 
 ## Run it locally
 
@@ -54,14 +62,14 @@ cd frontend && npm run e2e     # whole page, needs Google Chrome installed
 
 The validation code has its own tests: `cd analysis && ../backend/.venv/bin/pytest`.
 
-## Reproduce the report
+## Reproduce the studies
 
 ```sh
-cd backend && .venv/bin/pip install -e '.[dev,report]' && cd ..
-make report
+cd backend && .venv/bin/pip install -e '.[dev,analysis]' && cd ..
+make studies
 ```
 
-This recalculates every result and figure from the data in the repository and typesets the PDF, without the network. `make data` downloads the weather archives again; it only fetches files missing from `analysis/data/`.
+This recalculates every result in `analysis/results/` and draws the figures in `analysis/figures/` from the data in the repository, without the network. `make data` downloads the weather archives again; it only fetches files missing from `analysis/data/`.
 
 ## Deploy
 
