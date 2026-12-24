@@ -66,6 +66,7 @@ def test_defaults_come_from_the_config_module(api):
     assert body["system_loss"] == 0.14
     assert body["temp_coeff"] == -0.004
     assert body["kwp_per_m2"] == 0.2
+    assert body["roof_coverage"] == 0.35
     assert set(body["example_costs"]) == set(COSTS)
     assert body["cities"][0] == {"name": "Heraklion", "latitude": 35.34, "longitude": 25.13}
 

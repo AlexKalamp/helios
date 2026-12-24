@@ -23,13 +23,16 @@ const STORAGE_KEY = 'helios.system';
 const toPercent = (share: number) => Number((share * 100).toFixed(4));
 const toShare = (percent: number) => Number((percent / 100).toFixed(6));
 
+/** A common tilt, and about the best one for Greece. */
+export const START_TILT = 30;
+
 /** Starts at Heraklion with a south roof. */
 export function settingsFromDefaults(defaults: Defaults): Settings {
   const costs = defaults.example_costs;
   return {
     latitude: 35.34,
     longitude: 25.13,
-    tilt: 30,
+    tilt: START_TILT,
     azimuth: 180,
     sizeMode: 'kwp',
     kwp: 5,
