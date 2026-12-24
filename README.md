@@ -54,7 +54,7 @@ While working on the frontend, keep the backend running and use `npm run dev` in
 
 ## Tests
 
-No test needs the network. GitHub runs all of them on every change to `main`.
+No test needs the network. GitHub runs all of them after every push.
 
 ```sh
 cd backend && .venv/bin/pytest
