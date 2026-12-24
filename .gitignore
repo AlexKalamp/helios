@@ -24,3 +24,6 @@ backend/.cache/
 # Playwright
 frontend/test-results/
 frontend/playwright-report/
+
+# Raw downloads behind analysis/data
+analysis/.cache/

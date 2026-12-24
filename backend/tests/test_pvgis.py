@@ -158,6 +158,15 @@ def test_maintenance_redirect_counts_as_an_outage(make_client):
         client.tmy(35.34, 25.13)
 
 
+def test_whole_and_decimal_angles_share_a_cache_entry(make_client):
+    # The web form sends 30.0 where our own code says 30.
+    client, server = make_client(httpx.Response(200, json=PVCALC))
+
+    client.pvcalc(PVSystem(35.34, 25.13, tilt=30, azimuth=180, kwp=1))
+    client.pvcalc(PVSystem(35.34, 25.13, tilt=30.0, azimuth=180.0, kwp=1))
+    assert len(server.requests) == 1
+
+
 def test_failures_are_not_cached(make_client):
     client, server = make_client(httpx.Response(400, json=SEA), httpx.Response(200, json=TMY))
 
