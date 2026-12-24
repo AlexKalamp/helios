@@ -1,10 +1,16 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="frontend/public/icon.svg" width="64" height="64" alt="">
 
 # Helios
 
-Created in [T3 Code](https://t3.codes).
+What would solar panels make on your roof, and how much this week? Pick a place in the world, set the direction, tilt and size, and Helios shows:
 
-A solar planner and 7-day PV forecast for rooftop systems. **Work in progress:** the planner (yearly yield, best roof direction and tilt, payback) and the 7-day forecast work; next are phone installation and hosting. The full design is in [SPEC.md](SPEC.md).
+- the energy per month and year, compared with the best possible roof at that spot,
+- how long the system takes to pay for itself, with your own prices,
+- the output for the next 7 days and the best hours to run heavy appliances.
+
+It runs in the browser and can be installed on a phone. Every result lists the assumptions behind it, and yearly totals are checked against the European Commission's PVGIS calculator. The full design is in [SPEC.md](SPEC.md).
+
+![The planner: roof description on the left, yearly yield and monthly chart on the right](assets/screenshot.png)
 
 ## Run it locally
 
@@ -32,6 +38,15 @@ No test needs the network.
 cd backend && .venv/bin/pytest
 cd frontend && npm test        # logic
 cd frontend && npm run e2e     # whole page, needs Google Chrome installed
+```
+
+## Deploy
+
+The [Dockerfile](Dockerfile) builds one image with the page and the API, and downloads PVGIS data for the listed cities. [render.yaml](render.yaml) describes the service for [Render](https://render.com)'s free plan.
+
+```sh
+docker build -t helios .
+docker run -p 8000:8000 helios
 ```
 
 ## Data sources

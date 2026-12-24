@@ -18,18 +18,19 @@ test('shows the yield, payback, best roof, cross-check and assumptions', async (
 });
 
 test('calculates again with the numbers the user typed', async ({ page }) => {
-  const requests = await mockBackend(page);
+  await mockBackend(page);
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Results' })).toContainText('kWh a year');
-  requests.length = 0;
 
   await page.getByLabel('Tilt (°)').fill('20');
   await expect(page.getByText('You changed the inputs')).toBeVisible();
+  const sent = page.waitForRequest('**/api/plan');
   await page.getByRole('button', { name: 'Calculate' }).click();
-  await expect(page.getByText('You changed the inputs')).toBeHidden();
 
-  const plan = requests.find((request) => request.path === '/api/plan');
-  expect(plan?.body).toMatchObject({ system: { tilt: 20, azimuth: 180, kwp: 5 } });
+  expect((await sent).postDataJSON()).toMatchObject({
+    system: { tilt: 20, azimuth: 180, kwp: 5 },
+  });
+  await expect(page.getByText('You changed the inputs')).toBeHidden();
 });
 
 test('picks the location from the map', async ({ page }) => {
@@ -86,7 +87,7 @@ test('sets the direction from the dial', async ({ page }) => {
   await dial.click({ position: { x: box.width * 0.7, y: box.height / 2 } });
 
   await expect(page.getByLabel('Direction (°)')).toHaveValue('90');
-  await expect(page.getByText('Facing east')).toBeVisible();
+  await expect(page.getByText('Facing east, tilted 45°', { exact: true })).toBeVisible();
 });
 
 for (const [device, viewport] of [

@@ -5,9 +5,10 @@ from dataclasses import asdict
 
 from app.assumptions import assumptions_for
 from app.model.economics import CostInputs, payback
-from app.model.optimize import optimize, orientation_yields
+from app.model.optimize import orientation_yields
 from app.model.simulate import annual_yield, simulate
 from app.model.system import PVSystem
+from app.roofs import RoofScanner
 from app.schemas import (
     BestRoofOut,
     EconomicsOut,
@@ -40,9 +41,11 @@ def make_plan(client: PvgisClient, system: PVSystem, costs: CostInputs) -> PlanR
     )
 
 
-def compare_orientations(client: PvgisClient, system: PVSystem) -> OptimizeResponse:
+def compare_orientations(
+    client: PvgisClient, scanner: RoofScanner, system: PVSystem
+) -> OptimizeResponse:
     year = client.tmy(system.latitude, system.longitude)
-    roofs = optimize(system, year.weather, year.time_offset)
+    roofs = scanner.scan(system, year)
     (yours,) = orientation_yields(
         system, year.weather, year.time_offset, [(system.tilt, system.azimuth)]
     )

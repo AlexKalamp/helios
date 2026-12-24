@@ -67,6 +67,7 @@ def test_defaults_come_from_the_config_module(api):
     assert body["temp_coeff"] == -0.004
     assert body["kwp_per_m2"] == 0.2
     assert set(body["example_costs"]) == set(COSTS)
+    assert body["cities"][0] == {"name": "Heraklion", "latitude": 35.34, "longitude": 25.13}
 
 
 def test_plan_returns_yield_economics_and_pvgis_check(api):
