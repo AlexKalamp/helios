@@ -17,14 +17,20 @@ import pandas as pd
 from app import bundle
 from app.config import BUNDLED_DATA_DIR, HOUSEHOLD_PROFILE, default
 from app.model.battery import use_energy
+from app.model.household import household_load
 from app.model.simulate import simulate
 from app.model.system import PVSystem
+from app.planner import make_plan
+from app.schemas import CostsIn
 from app.sources.cache import JsonCache
+from app.sources.household import load_profile
 from app.sources.pvgis import PvgisClient
 from style import BLUE, MUTED, ORANGE, WIDTH, save_figure, save_results
 
 DATA = Path(__file__).parent / "data"
 ATHENS = PVSystem(latitude=37.98, longitude=23.73, tilt=30, azimuth=180, kwp=1)
+HERAKLION = PVSystem(latitude=35.34, longitude=25.13, tilt=30, azimuth=180, kwp=5)
+ANNUAL_USES = (2000, 4000, 8000)
 
 # Solar output relative to the home's use, and battery size in days of use.
 RATIOS = (0.5, 1.0, 2.0, 3.0)
@@ -89,11 +95,16 @@ def daily_spread(homes: np.ndarray, days: np.ndarray) -> float:
     return float(np.sqrt(daily.groupby(month).var().to_numpy().mean()))
 
 
-def measure(output: np.ndarray) -> dict:
-    homes, days = read_homes()
+def measure(
+    output: np.ndarray,
+    homes: np.ndarray,
+    days: np.ndarray,
+    spreads: tuple[float, float] | None = None,
+) -> dict:
+    """Own use of the homes and of their average, fitting the bursts unless they are given."""
     typical = (homes / homes.sum(axis=(1, 2), keepdims=True)).mean(axis=0)
     typical = typical.reshape(len(days), 24, STEPS).sum(axis=2)
-    daily = daily_spread(homes, days)
+    daily = spreads[0] if spreads else daily_spread(homes, days)
 
     def simulated(hourly: float) -> np.ndarray:
         rng = np.random.default_rng(SEED)
@@ -115,8 +126,14 @@ def measure(output: np.ndarray) -> dict:
         ]
     )
     target = real.mean(axis=(0, 1))
-    options = {float(spread): simulated(spread) for spread in SPREADS}
-    best = min(options, key=lambda spread: ((options[spread] - target) ** 2).sum())
+    candidates = [0.0, spreads[1]] if spreads else SPREADS.tolist()
+    options = {spread: simulated(spread) for spread in candidates}
+    # Without bursts is only there to compare with, never the choice when spreads are given.
+    best = (
+        spreads[1]
+        if spreads
+        else min(options, key=lambda spread: ((options[spread] - target) ** 2).sum())
+    )
     return {
         "homes": len(homes),
         "days": len(days),
@@ -135,6 +152,27 @@ def measure(output: np.ndarray) -> dict:
     }
 
 
+def held_out_errors(output: np.ndarray, homes: np.ndarray, days: np.ndarray) -> list[float]:
+    """Largest error on one half of the homes with bursts fitted on the other half."""
+    halves = [homes[::2], homes[1::2]]
+    errors = []
+    for fitted, tested in (halves, halves[::-1]):
+        spreads = measure(output, fitted, days)
+        test = measure(output, tested, days, (spreads["daily_spread"], spreads["hourly_spread"]))
+        errors.append(float(np.abs(np.subtract(test["with_bursts"], test["measured"])).max()))
+    return errors
+
+
+def app_profile_shares(output: np.ndarray, days: np.ndarray) -> list:
+    """The same shares with the profile the app uses, on the same days, in Athens."""
+    hours = (days[:, None] * 24 + np.arange(24)).ravel()
+    times = pd.Timestamp("2023-01-01", tz="UTC") + pd.to_timedelta(hours, unit="h")
+    load = household_load(
+        pd.DatetimeIndex(times), ATHENS.latitude, ATHENS.longitude, load_profile(), 1
+    )
+    return own_use(output[hours], load, 1).tolist()
+
+
 def household_profile(daily: float, hourly: float) -> np.ndarray:
     """The average profile with bursts. Each month keeps its share of the year."""
     average = average_profile()
@@ -143,6 +181,16 @@ def household_profile(daily: float, hourly: float) -> np.ndarray:
     monthly = pd.Series(average).groupby(month).sum() / pd.Series(noisy).groupby(month).sum()
     profile = noisy * monthly.loc[month].to_numpy()
     return profile / profile.sum()
+
+
+def example(client: PvgisClient, annual_use_kwh: float) -> dict:
+    """The app's own answer for its example system, for one yearly electricity use."""
+    plan = make_plan(client, HERAKLION, CostsIn(annual_use_kwh=annual_use_kwh))
+    return {
+        "payback_years": plan.economics.payback_years,
+        "without": plan.household.model_dump(),
+        "batteries": [battery.model_dump() for battery in plan.batteries],
+    }
 
 
 def draw(result: dict) -> None:
@@ -157,7 +205,7 @@ def draw(result: dict) -> None:
                           color=MUTED, alpha=0.18, linewidth=0, label="All homes")  # fmt: skip
         axes.plot(RATIOS, percent("measured"), "o-", color=MUTED, label="Homes, mean")
         axes.plot(RATIOS, percent("average_profile"), color=ORANGE, label="Average profile")
-        axes.plot(RATIOS, percent("with_bursts"), color=BLUE, label="With bursts")
+        axes.plot(RATIOS, percent("app_profile"), color=BLUE, label="Helios")
         axes.set_title(title)
         axes.set_xlabel("Solar output / electricity use")
     panels[0].set_ylabel("Solar energy used at home, %")
@@ -169,16 +217,19 @@ def draw(result: dict) -> None:
 def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         bundle.unpack(BUNDLED_DATA_DIR, Path(folder))
-        year = PvgisClient(cache=JsonCache(Path(folder), math.inf)).tmy(
-            ATHENS.latitude, ATHENS.longitude
-        )
-    output = simulate(ATHENS, year.weather, year.time_offset)["ac_kw"].to_numpy()
-    result = measure(output)
-    save_results("household", result)
+        client = PvgisClient(cache=JsonCache(Path(folder), math.inf))
+        year = client.tmy(ATHENS.latitude, ATHENS.longitude)
+        output = simulate(ATHENS, year.weather, year.time_offset)["ac_kw"].to_numpy()
+        homes, days = read_homes()
+        result = measure(output, homes, days)
+        profile = household_profile(result["daily_spread"], result["hourly_spread"])
+        text = "".join(f"{share:.6e}\n" for share in profile)
+        HOUSEHOLD_PROFILE.write_bytes(gzip.compress(text.encode(), 9, mtime=0))
+        examples = {str(use): example(client, use) for use in ANNUAL_USES}
+    result["held_out_errors"] = held_out_errors(output, homes, days)
+    result["app_profile"] = app_profile_shares(output, days)
+    save_results("household", result | {"examples": examples})
     draw(result)
-    profile = household_profile(result["daily_spread"], result["hourly_spread"])
-    text = "".join(f"{share:.6e}\n" for share in profile)
-    HOUSEHOLD_PROFILE.write_bytes(gzip.compress(text.encode(), 9, mtime=0))
 
 
 if __name__ == "__main__":
