@@ -140,5 +140,152 @@
         0.27629073461271303
       ]
     ]
+  },
+  "held_out_errors": [
+    0.03973248292120868,
+    0.0499446989212482
+  ],
+  "app_profile": [
+    [
+      0.5199850348778966,
+      0.9248008654927384
+    ],
+    [
+      0.35296961963006646,
+      0.7417142859340562
+    ],
+    [
+      0.21828833468918415,
+      0.4192309436851638
+    ],
+    [
+      0.15912511995478576,
+      0.2880993109653479
+    ]
+  ],
+  "examples": {
+    "2000": {
+      "payback_years": 11.576717404670749,
+      "without": {
+        "used_share": 0.11142071054830589,
+        "covered_share": 0.43280331649930204
+      },
+      "batteries": [
+        {
+          "used_share": 0.20855445510436732,
+          "covered_share": 0.8101102514576217,
+          "capacity_kwh": 2.5,
+          "cost": 1250.0,
+          "extra_savings": 106.46984160345858,
+          "payback_years": 11.740413822118384
+        },
+        {
+          "used_share": 0.23861326752800358,
+          "covered_share": 0.9268708935587144,
+          "capacity_kwh": 5.0,
+          "cost": 2500.0,
+          "extra_savings": 139.29049362511003,
+          "payback_years": 17.948102091795032
+        },
+        {
+          "used_share": 0.2510953037221696,
+          "covered_share": 0.9753561943157694,
+          "capacity_kwh": 10.0,
+          "cost": 5000.0,
+          "extra_savings": 152.68634330639352,
+          "payback_years": 32.74687108045132
+        },
+        {
+          "used_share": 0.254172240454916,
+          "covered_share": 0.9873082669245131,
+          "capacity_kwh": 15.0,
+          "cost": 7500.0,
+          "extra_savings": 155.76692852731412,
+          "payback_years": 48.1488597798528
+        }
+      ]
+    },
+    "4000": {
+      "payback_years": 9.731749136748782,
+      "without": {
+        "used_share": 0.19573824550130134,
+        "covered_share": 0.3801634426931317
+      },
+      "batteries": [
+        {
+          "used_share": 0.3147586949546899,
+          "covered_share": 0.6113253380049155,
+          "capacity_kwh": 2.5,
+          "cost": 1250.0,
+          "extra_savings": 130.53848259012833,
+          "payback_years": 9.575720317853062
+        },
+        {
+          "used_share": 0.3909305330366158,
+          "covered_share": 0.7592665240890434,
+          "capacity_kwh": 5.0,
+          "cost": 2500.0,
+          "extra_savings": 213.95611656874212,
+          "payback_years": 11.684639075026272
+        },
+        {
+          "used_share": 0.4498600419730971,
+          "covered_share": 0.8737196036910033,
+          "capacity_kwh": 10.0,
+          "cost": 5000.0,
+          "extra_savings": 278.4315987313912,
+          "payback_years": 17.95773189099706
+        },
+        {
+          "used_share": 0.4694383555441435,
+          "covered_share": 0.9117446665510113,
+          "capacity_kwh": 15.0,
+          "cost": 7500.0,
+          "extra_savings": 299.81896016992164,
+          "payback_years": 25.015095762287327
+        }
+      ]
+    },
+    "8000": {
+      "payback_years": 7.869060826602918,
+      "without": {
+        "used_share": 0.3209749753781409,
+        "covered_share": 0.31169930880290325
+      },
+      "batteries": [
+        {
+          "used_share": 0.4496023329670373,
+          "covered_share": 0.43660954022006965,
+          "capacity_kwh": 2.5,
+          "cost": 1250.0,
+          "extra_savings": 141.07508546930904,
+          "payback_years": 8.860529808234197
+        },
+        {
+          "used_share": 0.5528767923937077,
+          "covered_share": 0.5368995319316132,
+          "capacity_kwh": 5.0,
+          "cost": 2500.0,
+          "extra_savings": 254.34378245194802,
+          "payback_years": 9.829216094450091
+        },
+        {
+          "used_share": 0.6800587649732649,
+          "covered_share": 0.6604061476686652,
+          "capacity_kwh": 10.0,
+          "cost": 5000.0,
+          "extra_savings": 393.8336078525531,
+          "payback_years": 12.695716922848149
+        },
+        {
+          "used_share": 0.7303489765188256,
+          "covered_share": 0.7092430520405273,
+          "capacity_kwh": 15.0,
+          "cost": 7500.0,
+          "extra_savings": 448.9905824266152,
+          "payback_years": 16.704136553300266
+        }
+      ]
+    }
   }
 }
