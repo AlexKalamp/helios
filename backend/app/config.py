@@ -114,7 +114,7 @@ OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 FORECAST_DAYS = 7
 FORECAST_COORD_DECIMALS = 2
 # Weather models update every few hours, so an hour-old forecast is still current.
-FORECAST_CACHE_MAX_AGE_S = 3600
+FORECAST_MAX_AGE_S = 3600
 
 # "Best hours" are the sunniest hours in a row, long enough for a washing machine.
 BEST_HOURS_COUNT = 3

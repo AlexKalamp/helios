@@ -1,9 +1,9 @@
 """Request and response shapes of the API. Shares are fractions (0.14, not 14 %)."""
 
 from datetime import date, datetime
-from typing import Self
+from typing import Annotated, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from app.config import EXAMPLE_COSTS, default
 from app.model.economics import CostInputs
@@ -57,6 +57,21 @@ class SystemRequest(BaseModel):
     """For questions where the costs do not matter."""
 
     system: SystemIn
+
+
+class WeatherIn(BaseModel):
+    """Open-Meteo's answer, fetched by the browser. parse_forecast checks the values."""
+
+    retrieved_at: AwareDatetime
+    timezone: str = Field(max_length=64)
+    hourly: Annotated[
+        dict[str, Annotated[list[float | None], Field(max_length=500)]], Field(max_length=20)
+    ]
+
+
+class ForecastRequest(BaseModel):
+    system: SystemIn
+    weather: WeatherIn
 
 
 class AssumptionOut(BaseModel):
@@ -122,12 +137,22 @@ class CityOut(BaseModel):
     longitude: float
 
 
+class WeatherRequestOut(BaseModel):
+    """What the browser asks Open-Meteo for; it adds the coordinates."""
+
+    url: str
+    params: dict[str, str | int]
+    coord_decimals: int
+    max_age_s: int
+
+
 class DefaultsResponse(BaseModel):
     system_loss: float
     temp_coeff: float
     kwp_per_m2: float
     example_costs: CostsIn
     cities: list[CityOut]
+    forecast_request: WeatherRequestOut
 
 
 class ForecastHourOut(BaseModel):
