@@ -150,6 +150,7 @@ class DefaultsResponse(BaseModel):
     system_loss: float
     temp_coeff: float
     kwp_per_m2: float
+    roof_coverage: float
     example_costs: CostsIn
     cities: list[CityOut]
     forecast_request: WeatherRequestOut

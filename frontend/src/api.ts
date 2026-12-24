@@ -6,6 +6,7 @@ export interface Defaults {
   system_loss: number;
   temp_coeff: number;
   kwp_per_m2: number;
+  roof_coverage: number;
   cities: { name: string; latitude: number; longitude: number }[];
   example_costs: PlanRequest['costs'];
   forecast_request: WeatherRequest;
